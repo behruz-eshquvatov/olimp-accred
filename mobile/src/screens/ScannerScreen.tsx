@@ -1,8 +1,8 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions, ActivityIndicator, Modal, Vibration, Animated, FlatList } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { History, RefreshCw, MapPin, CheckCircle2, XCircle, AlertTriangle, Cloud, Clock, X, LogOut } from 'lucide-react-native';
+import { History, RefreshCw, MapPin, CheckCircle2, XCircle, AlertTriangle, Cloud, Clock, X, LogOut, QrCode, Inbox } from 'lucide-react-native';
 import { AuthContext } from '../context/AuthContext';
 import { SyncService } from '../services/SyncService';
 import { database } from '../database';
@@ -11,6 +11,8 @@ import Participant from '../database/models/Participant';
 import Category from '../database/models/Category';
 import Zone from '../database/models/Zone';
 import AccessLog from '../database/models/AccessLog';
+import MealLog from '../database/models/MealLog';
+import MealSchedule from '../database/models/MealSchedule';
 import { Colors } from '../theme/colors';
 
 const { width, height } = Dimensions.get('window');
@@ -38,6 +40,7 @@ export const ScannerScreen = () => {
   const { logout, userToken } = useContext(AuthContext);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
+  const scanTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   const [isSyncing, setIsSyncing] = useState(false);
   const [zones, setZones] = useState<Zone[]>([]);
@@ -138,6 +141,10 @@ export const ScannerScreen = () => {
     categoryName?: string,
     categoryColor?: string
   ) => {
+    if (scanTimeoutRef.current) {
+      clearTimeout(scanTimeoutRef.current);
+    }
+
     setScanResult({
       visible: true,
       type,
@@ -148,9 +155,10 @@ export const ScannerScreen = () => {
       categoryColor,
     });
 
-    setTimeout(() => {
+    scanTimeoutRef.current = setTimeout(() => {
       setScanResult((prev) => ({ ...prev, visible: false }));
       setScanned(false);
+      scanTimeoutRef.current = null;
     }, 1400);
   };
 
@@ -164,13 +172,15 @@ export const ScannerScreen = () => {
 
     try {
       const participants = database.collections.get<Participant>('participants');
-      const found = await participants.query(Q.where('qr_code', data)).fetch();
+      const found = await participants.query(Q.where('qr_code', data.trim())).fetch();
       
       let result = false;
+      let isWarning = false;
       let reason = '';
       let pName = '';
       let cName = '';
       let cColor = '#2563EB';
+      let activeSchedule: MealSchedule | undefined;
 
       if (found.length === 0) {
         reason = 'Ishtirokchi topilmadi (Invalid QR)';
@@ -186,12 +196,64 @@ export const ScannerScreen = () => {
             const category = await categories.find(participant.categoryId);
             cName = category.name;
             cColor = category.color || '#2563EB';
-            const allowedZones = JSON.parse(category.allowedZoneIds || '[]');
             
-            if (allowedZones.includes(activeZone.id)) {
-              result = true;
-            } else {
+            // Check general zone access first
+            const allowedZones = JSON.parse(category.allowedZoneIds || '[]');
+            if (!allowedZones.includes(activeZone.id)) {
               reason = `${activeZone.name} zonasiga ruxsat yo'q`;
+            } else {
+              // If it's a meal zone, apply meal checking rules
+              if (activeZone.zoneType === 'meal') {
+                if (!category.hasMealAccess) {
+                  reason = "Ovqatlanish huquqi yo'q";
+                } else {
+                  const now = new Date();
+                  const todayStr = now.toISOString().split('T')[0];
+                  const minutesSinceMidnight = now.getHours() * 60 + now.getMinutes();
+                  const nowTime = Date.now();
+
+                  const schedulesCollection = database.collections.get<MealSchedule>('meal_schedules');
+                  const todaysSchedules = await schedulesCollection.query(
+                    Q.where('date', todayStr)
+                  ).fetch();
+
+                  activeSchedule = todaysSchedules.find(sch => {
+                    if (sch.startTime > 1440) {
+                      return nowTime >= sch.startTime && nowTime <= sch.endTime;
+                    } else {
+                      return minutesSinceMidnight >= sch.startTime && minutesSinceMidnight <= sch.endTime;
+                    }
+                  });
+
+                  if (!activeSchedule) {
+                    reason = "Hozirgi vaqtda faol ovqatlanish sloti yo'q";
+                  } else {
+                    // Check if already eaten today during this slot
+                    const mealLogsCollection = database.collections.get<MealLog>('meal_logs');
+                    const startOfDay = new Date();
+                    startOfDay.setHours(0,0,0,0);
+                    const endOfDay = new Date();
+                    endOfDay.setHours(23,59,59,999);
+
+                    const existingLogs = await mealLogsCollection.query(
+                      Q.where('participant_id', participant.id),
+                      Q.where('meal_type', activeSchedule.mealType),
+                      Q.where('result', true),
+                      Q.where('timestamp', Q.between(startOfDay.getTime(), endOfDay.getTime()))
+                    ).fetch();
+
+                    if (existingLogs.length > 0) {
+                      isWarning = true;
+                      reason = "Ushbu vaqtda ovqatlanib bo'lingan";
+                    } else {
+                      result = true;
+                    }
+                  }
+                }
+              } else {
+                // Access zone access is granted
+                result = true;
+              }
             }
           } catch (e) {
             reason = 'Kategoriya ruxsati aniqlanmadi';
@@ -206,10 +268,22 @@ export const ScannerScreen = () => {
           log.zoneId = activeZone.id;
           log.timestamp = Date.now();
           log.result = result;
-          log.reason = reason;
+          log.reason = isWarning ? 'ALLAQACHON OLGAN' : reason;
           log.deviceId = 'mobile-device-1';
           log.isSynced = false;
         });
+
+        if (activeZone.zoneType === 'meal' && found.length > 0 && activeSchedule) {
+          const mealLogs = database.collections.get<MealLog>('meal_logs');
+          await mealLogs.create((log) => {
+            log.participantId = found[0].id;
+            log.mealType = activeSchedule.mealType;
+            log.timestamp = Date.now();
+            log.result = result;
+            log.reason = isWarning ? 'ALLAQACHON OLGAN' : reason;
+            log.isSynced = false;
+          });
+        }
       });
 
       if (result) {
@@ -218,6 +292,16 @@ export const ScannerScreen = () => {
           'granted',
           'RUXSAT BERILDI ✅',
           'Kirish muvaffaqiyatli tasdiqlandi',
+          pName,
+          cName,
+          cColor
+        );
+      } else if (isWarning) {
+        Vibration.vibrate([0, 150, 100, 150]); // Warning vibration pattern
+        showStatusFlash(
+          'warning',
+          'ALLAQACHON OLGAN ⚠️',
+          reason || "Ushbu vaqtda ovqatlanib bo'lingan",
           pName,
           cName,
           cColor
@@ -319,7 +403,8 @@ export const ScannerScreen = () => {
               <View style={[styles.corner, styles.cornerBL]} />
               <View style={[styles.corner, styles.cornerBR]} />
             </View>
-            <View style={styles.scanInstructionPill}>
+            <View style={[styles.scanInstructionPill, { flexDirection: 'row', alignItems: 'center' }]}>
+              <QrCode size={18} color={Colors.primaryDark} style={{ marginRight: 8 }} />
               <Text style={styles.scanInstruction}>QR-kodni ramkaga to'g'rilang</Text>
             </View>
           </View>
@@ -347,6 +432,7 @@ export const ScannerScreen = () => {
             </View>
             {historyLogs.length === 0 ? (
               <View style={styles.emptyHistory}>
+                <Inbox size={48} color="#CBD5E1" style={{ marginBottom: 12 }} />
                 <Text style={styles.emptyHistoryText}>Hozircha сканерлаш tarixi mavjud emas</Text>
               </View>
             ) : (
@@ -356,7 +442,13 @@ export const ScannerScreen = () => {
                 showsVerticalScrollIndicator={false}
                 renderItem={({ item }) => (
                   <View style={styles.historyRow}>
-                    <View style={[styles.statusDot, { backgroundColor: item.result ? '#10B981' : '#EF4444' }]} />
+                    <View style={{ justifyContent: 'center', alignItems: 'center' }}>
+                      {item.result ? (
+                        <CheckCircle2 size={24} color="#10B981" />
+                      ) : (
+                        <XCircle size={24} color="#EF4444" />
+                      )}
+                    </View>
                     <View style={styles.historyRowInfo}>
                       <Text style={styles.historyRowTitle}>{item.result ? 'RUXSAT BERILDI' : 'RAD ETILDI'}</Text>
                       <Text style={styles.historyRowReason}>{item.reason || `ID: ${item.participantId}`}</Text>
@@ -378,9 +470,9 @@ export const ScannerScreen = () => {
 
       {/* STATUS FLASH OVERLAY MODAL */}
       {scanResult.visible && (
-        <Modal visible={true} transparent={true} animationType="fade" onRequestClose={() => { setScanResult((prev) => ({ ...prev, visible: false })); setScanned(false); }}>
+        <Modal visible={true} transparent={true} animationType="fade" onRequestClose={() => { if (scanTimeoutRef.current) { clearTimeout(scanTimeoutRef.current); scanTimeoutRef.current = null; } setScanResult((prev) => ({ ...prev, visible: false })); setScanned(false); }}>
           <View style={styles.flashModalOverlay}>
-            <TouchableOpacity activeOpacity={1} style={[styles.flashModalContainer, { backgroundColor: currentStatusConfig.bg }]} onPress={() => { setScanResult((prev) => ({ ...prev, visible: false })); setScanned(false); }}>
+            <TouchableOpacity activeOpacity={1} style={[styles.flashModalContainer, { backgroundColor: currentStatusConfig.bg }]} onPress={() => { if (scanTimeoutRef.current) { clearTimeout(scanTimeoutRef.current); scanTimeoutRef.current = null; } setScanResult((prev) => ({ ...prev, visible: false })); setScanned(false); }}>
               <View style={styles.flashContent}>
                 <View style={styles.flashBadgeIcon}>
                   {scanResult.type === 'granted' ? (
@@ -549,7 +641,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(15, 23, 42, 0.15)', // Very soft dark tint to make brackets pop
@@ -808,6 +904,27 @@ const styles = StyleSheet.create({
   dismissHint: {
     fontSize: 12,
     color: 'rgba(255, 255, 255, 0.7)',
+    fontWeight: '700',
+  },
+  message: {
+    fontSize: 16,
+    color: '#334155',
+    textAlign: 'center',
+    marginBottom: 20,
+    fontWeight: '600',
+  },
+  primaryButton: {
+    backgroundColor: '#3B82F6',
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    marginBottom: 12,
+    width: '80%',
+    alignItems: 'center',
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
     fontWeight: '700',
   },
 });

@@ -4,10 +4,10 @@ import { field } from '@nozbe/watermelondb/decorators';
 export default class MealLog extends Model {
   static table = 'meal_logs';
 
-  @field('participant_id') participantId!: string;
-  @field('meal_type') mealType!: string;
-  @field('timestamp') timestamp!: number;
-  @field('result') result!: boolean;
-  @field('reason') reason!: string;
-  @field('is_synced') isSynced!: boolean;
+  @field('participant_id') declare participantId: string;
+  @field('meal_type') declare mealType: string;
+  @field('timestamp') declare timestamp: number;
+  @field('result') declare result: boolean;
+  @field('reason') declare reason: string;
+  @field('is_synced') declare isSynced: boolean;
 }

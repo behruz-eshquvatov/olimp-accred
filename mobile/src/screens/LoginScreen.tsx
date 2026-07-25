@@ -12,6 +12,7 @@ import {
   Platform
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { User, Lock, ShieldCheck, ArrowRight, QrCode } from 'lucide-react-native';
 import { AuthContext } from '../context/AuthContext';
 
 const { width } = Dimensions.get('window');
@@ -73,6 +74,9 @@ export const LoginScreen = () => {
       >
         <View style={styles.formContainer}>
           <View style={styles.headerContainer}>
+            <View style={styles.logoBadge}>
+              <QrCode size={36} color="#2563EB" />
+            </View>
             <Text style={styles.brandSubtitle}>2026 QR TIZIMI</Text>
             <Text style={styles.title}>PRESIDENT OLIMP</Text>
             <View style={styles.divider} />
@@ -81,6 +85,7 @@ export const LoginScreen = () => {
           <Text style={styles.instruction}>Tizimga kirish uchun ma'lumotlarni kiriting</Text>
 
           <View style={styles.inputGroup}>
+            <User size={20} color="#64748B" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="Foydalanuvchi nomi"
@@ -93,6 +98,7 @@ export const LoginScreen = () => {
           </View>
 
           <View style={styles.inputGroup}>
+            <Lock size={20} color="#64748B" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="Parol"
@@ -118,7 +124,10 @@ export const LoginScreen = () => {
               {isSubmitting ? (
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
-                <Text style={styles.buttonText}>TIZIMGA KIRISH</Text>
+                <View style={styles.buttonRow}>
+                  <Text style={styles.buttonText}>TIZIMGA KIRISH</Text>
+                  <ArrowRight size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
+                </View>
               )}
             </LinearGradient>
           </TouchableOpacity>
@@ -154,6 +163,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
+  logoBadge: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#EFF6FF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
+  },
   brandSubtitle: {
     fontSize: 12,
     fontWeight: '700',
@@ -183,15 +203,21 @@ const styles = StyleSheet.create({
   },
   inputGroup: {
     marginBottom: 16,
-  },
-  input: {
-    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
     borderColor: '#E2E8F0',
     borderRadius: 12,
-    paddingHorizontal: 20,
-    fontSize: 16,
     backgroundColor: '#F8FAFC',
+    paddingHorizontal: 16,
+  },
+  inputIcon: {
+    marginRight: 12,
+  },
+  input: {
+    flex: 1,
+    height: 56,
+    fontSize: 16,
     color: '#0F172A',
     fontWeight: '500',
   },
@@ -211,6 +237,10 @@ const styles = StyleSheet.create({
   buttonGradient: {
     height: 56,
     justifyContent: 'center',
+    alignItems: 'center',
+  },
+  buttonRow: {
+    flexDirection: 'row',
     alignItems: 'center',
   },
   buttonText: {

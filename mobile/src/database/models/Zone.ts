@@ -4,7 +4,7 @@ import { field } from '@nozbe/watermelondb/decorators';
 export default class Zone extends Model {
   static table = 'zones';
 
-  @field('name') name!: string;
-  @field('code') code!: string;
-  @field('zone_type') zoneType!: string;
+  @field('name') declare name: string;
+  @field('code') declare code: string;
+  @field('zone_type') declare zoneType: string;
 }

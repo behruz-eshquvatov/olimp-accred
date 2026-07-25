@@ -4,6 +4,8 @@ import Participant from '../database/models/Participant';
 import Category from '../database/models/Category';
 import Zone from '../database/models/Zone';
 import AccessLog from '../database/models/AccessLog';
+import MealLog from '../database/models/MealLog';
+import MealSchedule from '../database/models/MealSchedule';
 
 const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
 
@@ -24,6 +26,7 @@ export const SyncService = {
 
     // Fallback offline demo seed package if backend API is not available yet
     if (!data) {
+      const todayStr = new Date().toISOString().split('T')[0];
       data = {
         zones: [
           { id: 'zone-vip-1', name: 'VIP Zona', code: 'VIP', zone_type: 'access' },
@@ -40,6 +43,12 @@ export const SyncService = {
           { id: 'p-2', full_name: 'Bekzod Toshmatov', category_id: 'cat-athlete', status: 'active', qr_code: 'SPORT-777' },
           { id: 'p-3', full_name: 'Jahongir Olimov', category_id: 'cat-press', status: 'blocked', qr_code: 'BLOCKED-999' },
         ],
+        meal_schedules: [
+          { id: 'sch-breakfast', date: todayStr, meal_type: 'breakfast', start_time: 360, end_time: 660 }, // 06:00 - 11:00
+          { id: 'sch-lunch', date: todayStr, meal_type: 'lunch', start_time: 720, end_time: 960 },     // 12:00 - 16:00
+          { id: 'sch-dinner', date: todayStr, meal_type: 'dinner', start_time: 1080, end_time: 1320 },  // 18:00 - 22:00
+          { id: 'sch-all-day', date: todayStr, meal_type: '24h_canteen', start_time: 0, end_time: 1439 } // 24 hours test slot
+        ]
       };
     }
 
@@ -47,6 +56,7 @@ export const SyncService = {
       const participantsCollection = database.collections.get<Participant>('participants');
       const categoriesCollection = database.collections.get<Category>('categories');
       const zonesCollection = database.collections.get<Zone>('zones');
+      const mealSchedulesCollection = database.collections.get<MealSchedule>('meal_schedules');
 
       // 1. Sync Zones
       if (data.zones) {
@@ -55,17 +65,17 @@ export const SyncService = {
         for (const z of data.zones) {
           if (existingZoneIds.has(z.id)) {
             const record = await zonesCollection.find(z.id);
-            await record.update(r => {
-              r.name = z.name;
-              r.code = z.code;
-              r.zoneType = z.zone_type || 'access';
+            await record.update(record => {
+              record.name = z.name;
+              record.code = z.code;
+              record.zoneType = z.zone_type || 'access';
             });
           } else {
-            await zonesCollection.create(r => {
-              r._raw.id = z.id;
-              r.name = z.name;
-              r.code = z.code;
-              r.zoneType = z.zone_type || 'access';
+            await zonesCollection.create(record => {
+              record._raw.id = z.id;
+              record.name = z.name;
+              record.code = z.code;
+              record.zoneType = z.zone_type || 'access';
             });
           }
         }
@@ -78,19 +88,21 @@ export const SyncService = {
         for (const c of data.categories) {
           if (existingCategoryIds.has(c.id)) {
             const record = await categoriesCollection.find(c.id);
-            await record.update(r => {
-              r.name = c.name;
-              r.color = c.color;
-              r.hasMealAccess = !!c.has_meal_access;
-              r.allowedZoneIds = JSON.stringify(c.allowed_zone_ids || []);
+            await record.update(record => {
+              record.name = c.name;
+              record.color = c.color;
+              record.icon = c.icon || '';
+              record.hasMealAccess = !!c.has_meal_access;
+              record.allowedZoneIds = JSON.stringify(c.allowed_zone_ids || []);
             });
           } else {
-            await categoriesCollection.create(r => {
-              r._raw.id = c.id;
-              r.name = c.name;
-              r.color = c.color;
-              r.hasMealAccess = !!c.has_meal_access;
-              r.allowedZoneIds = JSON.stringify(c.allowed_zone_ids || []);
+            await categoriesCollection.create(record => {
+              record._raw.id = c.id;
+              record.name = c.name;
+              record.color = c.color;
+              record.icon = c.icon || '';
+              record.hasMealAccess = !!c.has_meal_access;
+              record.allowedZoneIds = JSON.stringify(c.allowed_zone_ids || []);
             });
           }
         }
@@ -103,19 +115,58 @@ export const SyncService = {
         for (const p of data.participants) {
           if (existingParticipantIds.has(p.id)) {
             const record = await participantsCollection.find(p.id);
-            await record.update(r => {
-              r.fullName = p.full_name;
-              r.categoryId = p.category_id;
-              r.status = p.status;
-              r.qrCode = p.qr_code;
+            await record.update(record => {
+              record.fullName = p.full_name;
+              record.categoryId = p.category_id;
+              record.status = p.status;
+              record.qrCode = p.qr_code;
+              record.photoUrl = p.photo_url || '';
+              record.pinfl = p.pinfl || '';
+              record.dob = p.dob || '';
+              record.documentNumber = p.document_number || '';
+              record.phone = p.phone || '';
+              record.sportType = p.sport_type || '';
+              record.region = p.region || '';
             });
           } else {
-            await participantsCollection.create(r => {
-              r._raw.id = p.id;
-              r.fullName = p.full_name;
-              r.categoryId = p.category_id;
-              r.status = p.status;
-              r.qrCode = p.qr_code;
+            await participantsCollection.create(record => {
+              record._raw.id = p.id;
+              record.fullName = p.full_name;
+              record.categoryId = p.category_id;
+              record.status = p.status;
+              record.qrCode = p.qr_code;
+              record.photoUrl = p.photo_url || '';
+              record.pinfl = p.pinfl || '';
+              record.dob = p.dob || '';
+              record.documentNumber = p.document_number || '';
+              record.phone = p.phone || '';
+              record.sportType = p.sport_type || '';
+              record.region = p.region || '';
+            });
+          }
+        }
+      }
+
+      // 4. Sync Meal Schedules
+      if (data.meal_schedules) {
+        const existingSchedules = await mealSchedulesCollection.query().fetch();
+        const existingScheduleIds = new Set(existingSchedules.map(ms => ms.id));
+        for (const ms of data.meal_schedules) {
+          if (existingScheduleIds.has(ms.id)) {
+            const record = await mealSchedulesCollection.find(ms.id);
+            await record.update(record => {
+              record.date = ms.date;
+              record.mealType = ms.meal_type;
+              record.startTime = ms.start_time;
+              record.endTime = ms.end_time;
+            });
+          } else {
+            await mealSchedulesCollection.create(record => {
+              record._raw.id = ms.id;
+              record.date = ms.date;
+              record.mealType = ms.meal_type;
+              record.startTime = ms.start_time;
+              record.endTime = ms.end_time;
             });
           }
         }
@@ -128,16 +179,31 @@ export const SyncService = {
   uploadLogs: async (token: string) => {
     try {
       const accessLogsCollection = database.collections.get<AccessLog>('access_logs');
+      const mealLogsCollection = database.collections.get<MealLog>('meal_logs');
+
       const unsyncedAccess = await accessLogsCollection.query(
         Q.where('is_synced', false)
       ).fetch();
 
-      if (unsyncedAccess.length === 0) return true;
+      const unsyncedMeals = await mealLogsCollection.query(
+        Q.where('is_synced', false)
+      ).fetch();
+
+      if (unsyncedAccess.length === 0 && unsyncedMeals.length === 0) return true;
 
       const pendingAccess = unsyncedAccess.map(log => ({
         id: log.id,
         participant_id: log.participantId,
         zone_id: log.zoneId,
+        timestamp: log.timestamp,
+        result: log.result,
+        reason: log.reason,
+      }));
+
+      const pendingMeals = unsyncedMeals.map(log => ({
+        id: log.id,
+        participant_id: log.participantId,
+        meal_type: log.mealType,
         timestamp: log.timestamp,
         result: log.result,
         reason: log.reason,
@@ -149,13 +215,19 @@ export const SyncService = {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}` 
         },
-        body: JSON.stringify({ access_logs: pendingAccess })
+        body: JSON.stringify({ 
+          access_logs: pendingAccess,
+          meal_logs: pendingMeals 
+        })
       });
 
       if (response.ok) {
         await database.write(async () => {
           for (const log of unsyncedAccess) {
-            await log.update(r => { r.isSynced = true; });
+            await log.update(record => { record.isSynced = true; });
+          }
+          for (const log of unsyncedMeals) {
+            await log.update(record => { record.isSynced = true; });
           }
         });
       }

@@ -4,11 +4,11 @@ import { field } from '@nozbe/watermelondb/decorators';
 export default class AccessLog extends Model {
   static table = 'access_logs';
 
-  @field('participant_id') participantId!: string;
-  @field('zone_id') zoneId!: string;
-  @field('timestamp') timestamp!: number;
-  @field('result') result!: boolean;
-  @field('reason') reason!: string;
-  @field('device_id') deviceId!: string;
-  @field('is_synced') isSynced!: boolean;
+  @field('participant_id') declare participantId: string;
+  @field('zone_id') declare zoneId: string;
+  @field('timestamp') declare timestamp: number;
+  @field('result') declare result: boolean;
+  @field('reason') declare reason: string;
+  @field('device_id') declare deviceId: string;
+  @field('is_synced') declare isSynced: boolean;
 }
