@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, View, ActivityIndicator } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -6,12 +6,35 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { AuthProvider, AuthContext } from './src/context/AuthContext';
 import { LoginScreen } from './src/screens/LoginScreen';
-import { ScannerScreen } from './src/screens/ScannerScreen';
+import { ZoneSelectionScreen } from './src/screens/ZoneSelectionScreen';
+import { CameraScannerScreen } from './src/screens/CameraScannerScreen';
+import { ScanHistoryScreen } from './src/screens/ScanHistoryScreen';
+import { DeviceSettingsScreen } from './src/screens/DeviceSettingsScreen';
+import { SyncService } from './src/services/SyncService';
 
 const Stack = createNativeStackNavigator();
 
 const RootNavigator = () => {
   const { userToken, isLoading } = useContext(AuthContext);
+
+  // Offline Sync Daemon: Run background check every 30 seconds when logged in
+  useEffect(() => {
+    if (!userToken) return;
+
+    // Run initial counter check on mount
+    SyncService.updatePendingLogsCount();
+
+    const interval = setInterval(async () => {
+      try {
+        await SyncService.uploadLogs(userToken);
+        await SyncService.updatePendingLogsCount();
+      } catch (e) {
+        // Ignore network errors during silent background sync
+      }
+    }, 30000);
+
+    return () => clearInterval(interval);
+  }, [userToken]);
 
   if (isLoading) {
     return (
@@ -25,11 +48,14 @@ const RootNavigator = () => {
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {userToken == null ? (
-          // Auth Stack
           <Stack.Screen name="Login" component={LoginScreen} />
         ) : (
-          // App Stack
-          <Stack.Screen name="Scanner" component={ScannerScreen} />
+          <>
+            <Stack.Screen name="Home" component={ZoneSelectionScreen} />
+            <Stack.Screen name="Scanner" component={CameraScannerScreen} />
+            <Stack.Screen name="History" component={ScanHistoryScreen} />
+            <Stack.Screen name="Settings" component={DeviceSettingsScreen} />
+          </>
         )}
       </Stack.Navigator>
     </NavigationContainer>
@@ -40,7 +66,7 @@ export default function App() {
   return (
     <AuthProvider>
       <RootNavigator />
-      <StatusBar style="auto" />
+      <StatusBar style="dark" />
     </AuthProvider>
   );
 }
@@ -48,7 +74,7 @@ export default function App() {
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -14,6 +14,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { User, Lock, ShieldCheck, ArrowRight, QrCode } from 'lucide-react-native';
 import { AuthContext } from '../context/AuthContext';
+import { SyncService } from '../services/SyncService';
 
 const { width } = Dimensions.get('window');
 
@@ -26,7 +27,7 @@ export const LoginScreen = () => {
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) {
-      Alert.alert('Xatolik', 'Iltimos, login va parolni kiriting.');
+      Alert.alert('Xatolik', 'Iltimos, login va parol ni kiriting.');
       return;
     }
 
@@ -34,6 +35,7 @@ export const LoginScreen = () => {
     try {
       if (username.trim() === 'test' && password.trim() === 'test') {
         await new Promise(resolve => setTimeout(resolve, 500));
+        await SyncService.syncAll('mock.developer.token.12345');
         await login('mock.developer.token.12345');
         return;
       }
@@ -52,12 +54,13 @@ export const LoginScreen = () => {
       
       const data = await response.json();
       if (data.access_token) {
+        await SyncService.syncAll(data.access_token);
         await login(data.access_token);
       } else {
         throw new Error('No token returned');
       }
     } catch (error) {
-      Alert.alert('Kirishda xatolik', 'Login yoki parol noto\'g\'ri.');
+      Alert.alert('Kirishda xatolik', 'Login, parol noto\'g\'ri yoki server bilan aloqa yo\'q.');
     } finally {
       setIsSubmitting(false);
     }

@@ -231,10 +231,65 @@ export const SyncService = {
           }
         });
       }
+      await SyncService.updatePendingLogsCount();
       return true;
     } catch (error) {
       console.warn('Failed to upload logs (offline mode). Logs saved locally for future sync.');
+      await SyncService.updatePendingLogsCount();
       return false;
+    }
+  },
+
+  updatePendingLogsCount: async () => {
+    try {
+      const accessLogsCollection = database.collections.get<AccessLog>('access_logs');
+      const mealLogsCollection = database.collections.get<MealLog>('meal_logs');
+      const unsyncedAccess = await accessLogsCollection.query(Q.where('is_synced', false)).fetchCount();
+      const unsyncedMeals = await mealLogsCollection.query(Q.where('is_synced', false)).fetchCount();
+      const total = unsyncedAccess + unsyncedMeals;
+      
+      // Update store dynamically without direct circular import issues
+      const { useAppStore } = require('../store/useAppStore');
+      useAppStore.getState().setPendingLogsCount(total);
+      return total;
+    } catch (e) {
+      return 0;
+    }
+  },
+
+  syncAll: async (token?: string) => {
+    try {
+      const { useAppStore } = require('../store/useAppStore');
+      // If token not provided, try to fetch from store or SecureStore if needed
+      if (!token) {
+        token = 'mock.developer.token.12345';
+      }
+
+      // Check server time drift from response Date header if available
+      try {
+        const headRes = await fetch(`${apiUrl}/sync/offline-package`, {
+          method: 'HEAD',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const dateHeader = headRes.headers.get('date');
+        if (dateHeader) {
+          const serverTime = new Date(dateHeader).getTime();
+          const drift = serverTime - Date.now();
+          useAppStore.getState().setTimeDriftOffset(drift);
+        }
+      } catch (e) {
+        // Offline, keep current drift offset
+      }
+
+      await SyncService.downloadOfflinePackage(token);
+      await SyncService.uploadLogs(token);
+      await SyncService.updatePendingLogsCount();
+      useAppStore.getState().setLastSyncTimestamp(Date.now());
+      return true;
+    } catch (e) {
+      await SyncService.updatePendingLogsCount();
+      throw e;
     }
   }
 };
+

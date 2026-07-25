@@ -1,32 +1,45 @@
-# React + TypeScript + Vite
+# 🏅 QR Badge Accreditation System - Frontend Admin Dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+This is the enterprise web admin panel for the **QR Badge Accreditation System ("PREZIDENT OLIMPIADASI" 2026)**. Built with React 18, TypeScript, Vite, Tailwind CSS, and Shadcn UI, it features a stunning Glassmorphic design, live occupancy reporting, badge generation, and Excel/PDF export capabilities.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🔑 Test Credentials & Default Passwords
 
-## React Compiler
+To log into the admin dashboard at `http://localhost:5173`:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+* **Default Username:** `admin`
+* **Default Password:** `admin`
+* **Role:** `SUPER_ADMIN` (Full access to all modules: Dashboard, Participants, Zones, Categories, Scan Reports, Users, and Settings).
 
-## Expanding the Oxlint configuration
+> [!TIP]
+> **Development Fallback Mode:** If your local NestJS backend server (`http://localhost:3000`) is not running, logging in with `admin` / `admin` automatically triggers a client-side mock fallback session. This allows you to explore the UI, test layouts, and view UI components immediately without needing a database connection!
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+---
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+## 🚀 How to Run Locally
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+
+2. **Start Vite development server:**
+   ```bash
+   npm run dev
+   ```
+   Open your browser and navigate to `http://localhost:5173`.
+
+3. **Build for Production:**
+   ```bash
+   npm run build
+   ```
+   The production-ready static assets will be generated in the `/dist` directory.
+
+---
+
+## 🌟 Key Features
+* **Modern Design System:** Curated color palettes, sleek dark modes, dynamic hover animations, and premium typography (Outfit / Inter).
+* **Live QR Scanner:** Built-in web camera QR scanner (`/scanner`) for stationary accreditation and checkpoint desks.
+* **Excel & PDF Export:** Export participant lists and audit logs to `.xlsx` or `.pdf` with one click.
+* **Role-Based Access Control:** UI elements adapt dynamically based on user permissions (`SUPER_ADMIN`, `OPERATOR`, `ZONA_MANAGER`).
