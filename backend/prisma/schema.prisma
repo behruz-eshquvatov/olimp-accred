@@ -1,0 +1,123 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  fullName  String
+  roleId    String
+  role      Role     @relation(fields: [roleId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  accessLogs AccessLog[]
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  permissions String[] // JSON array of permission strings e.g. ["participant.create", "zone.manage"]
+  users       User[]
+}
+
+model Category {
+  id             String        @id @default(uuid())
+  name           String        @unique // e.g., Athlete, Coach, VIP
+  code           String        @unique // e.g., ATH, COA
+  color          String
+  icon           String?
+  hasMealAccess  Boolean       @default(false)
+  participants   Participant[]
+  allowedZones   Zone[]        @relation("CategoryZones")
+  mealSchedules  MealSchedule[] @relation("CategoryMeals")
+}
+
+model Participant {
+  id           String   @id @default(uuid())
+  fullName     String
+  photoUrl     String?
+  pinfl        String?  @unique
+  dob          DateTime?
+  documentNum  String?
+  phone        String?
+  sportType    String?
+  region       String?
+  status       String   @default("ACTIVE") // ACTIVE, BLOCKED, EXPIRED
+  qrTokenId    String   @unique @default(uuid()) // UUID used to sign JWT token
+  categoryId   String
+  category     Category @relation(fields: [categoryId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  accessLogs   AccessLog[]
+  mealLogs     MealLog[]
+}
+
+model Zone {
+  id             String     @id @default(uuid())
+  name           String
+  code           String     @unique
+  requiresInOut  Boolean    @default(true)
+  devices        Device[]
+  allowedCats    Category[] @relation("CategoryZones")
+  accessLogs     AccessLog[]
+}
+
+model Device {
+  id          String      @id @default(uuid())
+  name        String
+  deviceId    String      @unique
+  zoneId      String?
+  zone        Zone?       @relation(fields: [zoneId], references: [id])
+  accessLogs  AccessLog[]
+  mealLogs    MealLog[]
+}
+
+model MealSchedule {
+  id             String     @id @default(uuid())
+  date           DateTime   @db.Date
+  type           String     // BREAKFAST, LUNCH, DINNER
+  startTime      DateTime   @db.Time
+  endTime        DateTime   @db.Time
+  allowedCats    Category[] @relation("CategoryMeals")
+
+  @@unique([date, type])
+}
+
+model AccessLog {
+  id            String      @id @default(uuid())
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id])
+  zoneId        String
+  zone          Zone        @relation(fields: [zoneId], references: [id])
+  deviceId      String?
+  device        Device?     @relation(fields: [deviceId], references: [id])
+  scannedById   String?
+  scannedBy     User?       @relation(fields: [scannedById], references: [id])
+  timestamp     DateTime    @default(now())
+  type          String      // IN, OUT
+  granted       Boolean
+  reason        String?     // e.g., "No access to this zone", "Blocked"
+}
+
+model MealLog {
+  id            String      @id @default(uuid())
+  participantId String
+  participant   Participant @relation(fields: [participantId], references: [id])
+  deviceId      String?
+  device        Device?     @relation(fields: [deviceId], references: [id])
+  mealType      String      // BREAKFAST, LUNCH, DINNER
+  date          DateTime    @db.Date
+  timestamp     DateTime    @default(now())
+  granted       Boolean
+  reason        String?     // e.g., "Already taken", "Outside meal time"
+}

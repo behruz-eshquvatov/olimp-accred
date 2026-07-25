@@ -1,0 +1,130 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Status Flash Colors */
+  --color-status-granted: var(--status-granted);
+  --color-status-denied: var(--status-denied);
+  --color-status-warning: var(--status-warning);
+  --color-status-offline: var(--status-offline);
+
+  /* Category Badge Colors */
+  --color-badge-vip: var(--badge-vip);
+  --color-badge-athlete: var(--badge-athlete);
+  --color-badge-coach: var(--badge-coach);
+  --color-badge-media: var(--badge-media);
+  --color-badge-volunteer: var(--badge-volunteer);
+  --color-badge-staff: var(--badge-staff);
+
+  /* Override Default Blue to Brand Steel-Blue */
+  --color-blue-50: #f0f8fb;
+  --color-blue-100: #dceef6;
+  --color-blue-200: #bde0ed;
+  --color-blue-300: #91cce2;
+  --color-blue-400: #5cb0cd;
+  --color-blue-500: #3f96b6;
+  --color-blue-600: #297294;
+  --color-blue-700: #245c78;
+  --color-blue-800: #214d64;
+  --color-blue-900: #1f4156;
+  --color-blue-950: #122a38;
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+:root {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+
+  --background: #F8FAFC; /* Clean Light Slate */
+  --foreground: #0F172A; /* Dark Slate Text */
+
+  --card: #FFFFFF; /* Pure White Surface */
+  --card-foreground: #0F172A;
+
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+
+  --primary: #297294; /* Brand Steel Blue */
+  --primary-foreground: #FFFFFF;
+
+  --secondary: #F1F5F9;
+  --secondary-foreground: #0F172A;
+
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+
+  --accent: #dceef6;
+  --accent-foreground: #1f4156;
+
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+
+  --border: #E2E8F0;
+  --input: #E2E8F0;
+  --ring: #297294;
+
+  /* Access Control Status Colors */
+  --status-granted: #059669;
+  --status-denied: #DC2626;
+  --status-warning: #D97706;
+  --status-offline: #0284C7;
+
+  /* Badge Categories */
+  --badge-vip: #D97706;
+  --badge-athlete: #297294;
+  --badge-coach: #0D9488;
+  --badge-media: #7C3AED;
+  --badge-volunteer: #059669;
+  --badge-staff: #334155;
+
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+  }
+}
+
