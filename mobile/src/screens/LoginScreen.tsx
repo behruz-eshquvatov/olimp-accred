@@ -9,7 +9,8 @@ import {
   Alert,
   Dimensions,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { User, Lock, ShieldCheck, ArrowRight, QrCode } from 'lucide-react-native';
@@ -59,8 +60,8 @@ export const LoginScreen = () => {
       } else {
         throw new Error('No token returned');
       }
-    } catch (error) {
-      Alert.alert('Login Error', 'Invalid credentials or no connection to server.');
+    } catch (e: any) {
+      Alert.alert('Login Failed', e.message || 'Check username and password');
     } finally {
       setIsSubmitting(false);
     }
@@ -77,8 +78,8 @@ export const LoginScreen = () => {
       >
         <View style={styles.formContainer}>
           <View style={styles.headerContainer}>
-            <View style={styles.logoBadge}>
-              <QrCode size={36} color="#2563EB" />
+            <View style={[styles.logoBadge, { width: 90, height: 90, backgroundColor: 'transparent', borderWidth: 0 }]}>
+              <Image source={require('../../assets/logo.png')} style={{ width: 85, height: 85, resizeMode: 'contain' }} />
             </View>
             <Text style={styles.brandSubtitle}>2026 QR SYSTEM</Text>
             <Text style={styles.title}>PRESIDENTIAL OLYMPIAD</Text>

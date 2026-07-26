@@ -5,8 +5,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import api from '../../api/api';
 import { useAuthStore } from '../../store/authStore';
-import { QrCode, Loader2, AlertCircle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
-
+import { Loader2, AlertCircle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import logo from "../../assets/logo.png"
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
@@ -22,7 +22,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  
+
   const login = useAuthStore((state) => state.login);
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,7 +48,7 @@ export default function LoginPage() {
     try {
       const response = await api.post('/auth/login', values);
       const resData = response.data;
-      
+
       const token = resData.access_token || resData.token || resData.accessToken || resData.data?.access_token || resData.data?.token;
       const user = resData.user || resData.data?.user || resData.data;
 
@@ -82,19 +82,10 @@ export default function LoginPage() {
       <div className="bg-white/80 backdrop-blur-2xl rounded-3xl shadow-[0_8px_60px_-12px_rgba(0,0,0,0.08)] border border-white/60 overflow-hidden">
 
         {/* Top accent strip */}
-        <div className="h-1 w-full bg-gradient-to-r from-blue-500 via-violet-500 to-emerald-400" />
-
         {/* Header */}
-        <div className="px-8 pt-10 pb-2 text-center">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-500/20 mb-5">
-            <QrCode className="text-white w-7 h-7" />
-          </div>
-          <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">
-            QR Badge System
-          </h1>
-          <p className="text-sm text-slate-400 mt-1.5">
-            Enter your credentials to access the panel
-          </p>
+        <div className="px-8 pt-10 pb-4 text-center">
+          <img className='w-1/2 mx-auto' src={logo} alt="logo" />
+
         </div>
 
         {/* Form body */}
@@ -111,30 +102,30 @@ export default function LoginPage() {
               <Label htmlFor="username" className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 Username
               </Label>
-              <Input 
-                id="username" 
-                placeholder="Enter your username" 
-                {...register('username')} 
-                disabled={isLoading} 
-                className="h-11 bg-slate-50/80 border-slate-200/80 rounded-xl px-4 text-sm placeholder:text-slate-300 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all" 
+              <Input
+                id="username"
+                placeholder="Enter your username"
+                {...register('username')}
+                disabled={isLoading}
+                className="h-11 bg-slate-50/80 border-slate-200/80 rounded-xl px-4 text-sm placeholder:text-slate-300 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"
               />
               {errors.username && (
                 <p className="text-[0.75rem] font-medium text-red-500 mt-1">{errors.username.message}</p>
               )}
             </div>
-            
+
             <div className="space-y-1.5">
               <Label htmlFor="password" className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                 Password
               </Label>
               <div className="relative">
-                <Input 
-                  id="password" 
+                <Input
+                  id="password"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="••••••••" 
-                  {...register('password')} 
-                  disabled={isLoading} 
-                  className="h-11 bg-slate-50/80 border-slate-200/80 rounded-xl px-4 pr-11 text-sm placeholder:text-slate-300 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all" 
+                  placeholder="••••••••"
+                  {...register('password')}
+                  disabled={isLoading}
+                  className="h-11 bg-slate-50/80 border-slate-200/80 rounded-xl px-4 pr-11 text-sm placeholder:text-slate-300 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"
                 />
                 <button
                   type="button"
@@ -149,7 +140,7 @@ export default function LoginPage() {
                 <p className="text-[0.75rem] font-medium text-red-500 mt-1">{errors.password.message}</p>
               )}
             </div>
-            
+
             <Button
               type="submit"
               className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all duration-200 active:scale-[0.98]"

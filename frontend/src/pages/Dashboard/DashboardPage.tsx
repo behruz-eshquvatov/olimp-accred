@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
 import {
   Users,
@@ -12,7 +12,6 @@ import {
   Download,
   Clock,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
 import api from '../../api/api';
@@ -68,27 +67,76 @@ export default function DashboardPage() {
     { name: 'Competition Arena A', code: 'ARENA-A', count: 2, max: 1500, status: 'NORMAL', color: 'border-l-blue-500' },
   ]);
 
-  const [zoneSlideIdx, setZoneSlideIdx] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const zonesScrollRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [startX, setStartX] = useState(0);
+  const [scrollLeftPos, setScrollLeftPos] = useState(0);
 
-  const zonesPerPage = 2;
-  const totalZoneSlides = Math.max(1, Math.ceil(zones.length / zonesPerPage));
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (!zonesScrollRef.current) return;
+    setIsDragging(true);
+    setStartX(e.pageX - zonesScrollRef.current.offsetLeft);
+    setScrollLeftPos(zonesScrollRef.current.scrollLeft);
+  };
 
-  useEffect(() => {
-    if (!isAutoPlaying || totalZoneSlides <= 1) return;
-    const timer = setInterval(() => {
-      setZoneSlideIdx((prev) => (prev + 1) % totalZoneSlides);
-    }, 4000);
-    return () => clearInterval(timer);
-  }, [isAutoPlaying, totalZoneSlides]);
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging || !zonesScrollRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - zonesScrollRef.current.offsetLeft;
+    const walk = (x - startX) * 1.5;
+    zonesScrollRef.current.scrollLeft = scrollLeftPos - walk;
+  };
 
-  const getVisibleZones = () => {
-    const start = zoneSlideIdx * zonesPerPage;
-    const slice = zones.slice(start, start + zonesPerPage);
-    if (slice.length < zonesPerPage && zones.length >= zonesPerPage) {
-      return zones.slice(-zonesPerPage);
+  const handleMouseUpOrLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleSlideRight = () => {
+    if (zonesScrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = zonesScrollRef.current;
+      const cardWidth = 280;
+      if (scrollLeft + clientWidth >= scrollWidth - 10) {
+        zonesScrollRef.current.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        zonesScrollRef.current.scrollBy({ left: cardWidth, behavior: 'smooth' });
+      }
     }
-    return slice;
+  };
+
+  const mealsScrollRef = useRef<HTMLDivElement>(null);
+  const [isMealsDragging, setIsMealsDragging] = useState(false);
+  const [mealsStartX, setMealsStartX] = useState(0);
+  const [mealsScrollLeftPos, setMealsScrollLeftPos] = useState(0);
+
+  const handleMealsMouseDown = (e: React.MouseEvent) => {
+    if (!mealsScrollRef.current) return;
+    setIsMealsDragging(true);
+    setMealsStartX(e.pageX - mealsScrollRef.current.offsetLeft);
+    setMealsScrollLeftPos(mealsScrollRef.current.scrollLeft);
+  };
+
+  const handleMealsMouseMove = (e: React.MouseEvent) => {
+    if (!isMealsDragging || !mealsScrollRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - mealsScrollRef.current.offsetLeft;
+    const walk = (x - mealsStartX) * 1.5;
+    mealsScrollRef.current.scrollLeft = mealsScrollLeftPos - walk;
+  };
+
+  const handleMealsMouseUpOrLeave = () => {
+    setIsMealsDragging(false);
+  };
+
+  const handleSlideMealsRight = () => {
+    if (mealsScrollRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = mealsScrollRef.current;
+      const cardWidth = 260;
+      if (scrollLeft + clientWidth >= scrollWidth - 10) {
+        mealsScrollRef.current.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        mealsScrollRef.current.scrollBy({ left: cardWidth, behavior: 'smooth' });
+      }
+    }
   };
 
   const [recentLogs, setRecentLogs] = useState([
@@ -297,182 +345,229 @@ export default function DashboardPage() {
                 <MapPin className="w-4 h-4 text-blue-600" />
                 Live Zone Occupancy
               </h2>
-              <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded font-semibold">Auto-sync</span>
-            </div>
-
-            {/* Slider Controls */}
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 mr-1">
-                {Array.from({ length: totalZoneSlides }).map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => { setZoneSlideIdx(idx); setIsAutoPlaying(false); }}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${
-                      idx === zoneSlideIdx ? 'w-5 bg-blue-600' : 'w-1.5 bg-slate-200 hover:bg-slate-300'
-                    }`}
-                    title={`Slide ${idx + 1}`}
-                  />
-                ))}
-              </div>
-              <button
-                onClick={() => {
-                  setZoneSlideIdx((prev) => (prev - 1 + totalZoneSlides) % totalZoneSlides);
-                  setIsAutoPlaying(false);
-                }}
-                className="p-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors shadow-2xs"
-                title="Previous Slide"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => {
-                  setZoneSlideIdx((prev) => (prev + 1) % totalZoneSlides);
-                  setIsAutoPlaying(false);
-                }}
-                className="p-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors shadow-2xs"
-                title="Next Slide"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+              <span className="text-[10px] font-mono text-slate-500 bg-slate-200 px-1.5 py-0.5 rounded font-semibold">Auto-sync</span>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {getVisibleZones().map((z, idx) => {
-              const percent = Math.min(100, Math.round((z.count / Math.max(1, z.max)) * 100));
-              const radius = 22;
-              const circumference = 2 * Math.PI * radius;
-              const strokeDashoffset = circumference - (percent / 100) * circumference;
+          {/* Grab & Horizontal Scroll Carousel */}
+          <div className="relative flex items-center group">
+            <div
+              ref={zonesScrollRef}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUpOrLeave}
+              onMouseLeave={handleMouseUpOrLeave}
+              className={`w-full flex gap-3 overflow-x-auto no-scrollbar py-1 px-0.5 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'
+                }`}
+              style={{ scrollBehavior: isDragging ? 'auto' : 'smooth' }}
+            >
+              {zones.map((z, idx) => {
+                const percent = Math.min(100, Math.round((z.count / Math.max(1, z.max)) * 100));
+                const radius = 22;
+                const circumference = 2 * Math.PI * radius;
+                const strokeDashoffset = circumference - (percent / 100) * circumference;
 
-              let strokeColor = '#10B981'; // Green for normal
-              if (percent >= 90) strokeColor = '#EF4444'; // Red for very busy
-              else if (percent >= 75) strokeColor = '#F97316'; // Orange for busy
+                let strokeColor = '#10B981'; // Green for normal
+                if (percent >= 90) strokeColor = '#EF4444'; // Red for very busy
+                else if (percent >= 75) strokeColor = '#F97316'; // Orange for busy
 
-              return (
-                <Card
-                  key={`${z.code}-${idx}`}
-                  className={`border-l-4 ${z.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300`}
-                >
-                  <CardContent className="p-3 flex items-center justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-col gap-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-mono font-bold text-slate-400 truncate">{z.code}</span>
+                return (
+                  <Card
+                    key={`${z.code}-${idx}`}
+                    className={`min-w-[260px] sm:min-w-[280px] max-w-[310px] flex-1 shrink-0 border-l-4 ${z.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300`}
+                  >
+                    <CardContent className="p-3 flex items-center justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-mono font-bold text-slate-400 truncate">{z.code}</span>
+                          </div>
+                          <h4 className="font-bold text-xs text-slate-900 truncate" title={z.name}>
+                            {z.name}
+                          </h4>
                         </div>
-                        <h4 className="font-bold text-xs text-slate-900 truncate" title={z.name}>
-                          {z.name}
-                        </h4>
+                        <div className="mt-2 text-[11px] font-semibold text-slate-500">
+                          Occupancy: <span className="text-slate-900 font-mono ml-1">{z.count} / {z.max}</span>
+                        </div>
                       </div>
-                      <div className="mt-2 text-[11px] font-semibold text-slate-500">
-                        Occupancy: <span className="text-slate-900 font-mono ml-1">{z.count} / {z.max}</span>
-                      </div>
-                    </div>
 
-                    <div className="relative w-12 h-12 flex-shrink-0 flex items-center justify-center">
-                      <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
-                        <circle
-                          cx="28"
-                          cy="28"
-                          r={radius}
-                          stroke="currentColor"
-                          strokeWidth="5"
-                          fill="transparent"
-                          className="text-slate-100"
-                        />
-                        <circle
-                          cx="28"
-                          cy="28"
-                          r={radius}
-                          stroke={strokeColor}
-                          strokeWidth="5"
-                          fill="transparent"
-                          strokeDasharray={circumference}
-                          strokeDashoffset={strokeDashoffset}
-                          strokeLinecap="round"
-                          className="transition-all duration-1000 ease-out"
-                        />
-                      </svg>
-                      <span className="text-[11px] font-bold text-slate-800">{percent}%</span>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                      <div className="relative w-12 h-12 flex-shrink-0 flex items-center justify-center">
+                        <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
+                          <circle
+                            cx="28"
+                            cy="28"
+                            r={radius}
+                            stroke="currentColor"
+                            strokeWidth="5"
+                            fill="transparent"
+                            className="text-slate-100"
+                          />
+                          <circle
+                            cx="28"
+                            cy="28"
+                            r={radius}
+                            stroke={strokeColor}
+                            strokeWidth="5"
+                            fill="transparent"
+                            strokeDasharray={circumference}
+                            strokeDashoffset={strokeDashoffset}
+                            strokeLinecap="round"
+                            className="transition-all duration-1000 ease-out"
+                          />
+                        </svg>
+                        <span className="text-[11px] font-bold text-slate-800">{percent}%</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+
+            {/* Single Right Arrow for smooth slide */}
+            <button
+              onClick={handleSlideRight}
+              className="absolute right-0 z-10 w-8 h-8 rounded-full bg-white shadow-md border border-slate-200 text-slate-700 hover:text-blue-600 flex items-center justify-center transition-all hover:scale-105 active:scale-95 translate-x-2"
+              title="Slide Right"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
 
-        {/* Meal Schedule & Control Widget (1 Col) */}
-        <Card className="border border-slate-200 bg-white text-slate-900 shadow-sm hover:shadow-md transition-shadow h-full flex flex-col">
-          <CardHeader className="pt-0 px-4 pb-0 flex-shrink-0">
-            <CardTitle className="text-base font-bold font-heading flex items-center gap-2 text-slate-900">
-              <Utensils className="w-5 h-5 text-emerald-600" />
-              Today Meal Scans
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
-            <div className="p-4 rounded-xl border border-slate-200 bg-white shadow-sm flex items-center justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-700 shrink-0">
-                      ACTIVE (12:00–15:00)
-                    </span>
-                  </div>
-                  <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5 truncate">
-                    <Clock className="w-4 h-4 text-emerald-600" /> Lunch Scan
-                  </h4>
-                </div>
-                <div className="mt-3 text-xs font-semibold text-slate-500">
-                  Served: <span className="text-slate-900 font-mono ml-1">{mealScansNum} / {totalParticipantsNum}</span>
-                </div>
-              </div>
+        {/* Meal Schedule & Control Widget (1 Col - Slider Carousel) */}
+        <div className="flex flex-col justify-between space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold font-heading text-slate-900 flex items-center gap-1.5">
+                <Utensils className="w-4 h-4 text-emerald-600" />
+                Today Meal Scans
+              </h2>
+              <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded font-semibold">3 Meals</span>
+            </div>
 
-              {(() => {
-                const radius = 24;
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-400 hidden sm:inline">Slide</span>
+            </div>
+          </div>
+
+          <div className="relative flex items-center group">
+            <div
+              ref={mealsScrollRef}
+              onMouseDown={handleMealsMouseDown}
+              onMouseMove={handleMealsMouseMove}
+              onMouseUp={handleMealsMouseUpOrLeave}
+              onMouseLeave={handleMealsMouseUpOrLeave}
+              className={`w-full flex gap-3 overflow-x-auto no-scrollbar py-1 px-0.5 select-none ${isMealsDragging ? 'cursor-grabbing' : 'cursor-grab'
+                }`}
+              style={{ scrollBehavior: isMealsDragging ? 'auto' : 'smooth' }}
+            >
+              {[
+                {
+                  name: 'Lunch Scan',
+                  time: '12:00–15:00',
+                  status: 'ACTIVE',
+                  badgeBg: 'bg-emerald-100 text-emerald-700',
+                  served: mealScansNum,
+                  total: totalParticipantsNum,
+                  percent: mealPercent,
+                  color: 'border-l-emerald-500',
+                  strokeColor: '#10B981',
+                  timeLabel: 'Active window',
+                },
+                {
+                  name: 'Dinner Scans',
+                  time: '18:00–21:00',
+                  status: 'UPCOMING',
+                  badgeBg: 'bg-amber-100 text-amber-700',
+                  served: 0,
+                  total: totalParticipantsNum,
+                  percent: 0,
+                  color: 'border-l-amber-500',
+                  strokeColor: '#F59E0B',
+                  timeLabel: 'Starts in 3h 8m',
+                },
+                {
+                  name: 'Breakfast Scan',
+                  time: '07:00–10:00',
+                  status: 'COMPLETED',
+                  badgeBg: 'bg-slate-100 text-slate-600',
+                  served: Math.min(totalParticipantsNum, Math.round(totalParticipantsNum * 0.9)),
+                  total: totalParticipantsNum,
+                  percent: 90,
+                  color: 'border-l-blue-500',
+                  strokeColor: '#3B82F6',
+                  timeLabel: 'Finished today',
+                },
+              ].map((m, idx) => {
+                const radius = 22;
                 const circumference = 2 * Math.PI * radius;
-                const strokeDashoffset = circumference - (mealPercent / 100) * circumference;
+                const strokeDashoffset = circumference - (m.percent / 100) * circumference;
+
                 return (
-                  <div className="relative w-14 h-14 flex-shrink-0 flex items-center justify-center">
-                    <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 64 64">
-                      <circle
-                        cx="32"
-                        cy="32"
-                        r={radius}
-                        stroke="currentColor"
-                        strokeWidth="6"
-                        fill="transparent"
-                        className="text-slate-100"
-                      />
-                      <circle
-                        cx="32"
-                        cy="32"
-                        r={radius}
-                        stroke="#10B981"
-                        strokeWidth="6"
-                        fill="transparent"
-                        strokeDasharray={circumference}
-                        strokeDashoffset={strokeDashoffset}
-                        strokeLinecap="round"
-                        className="transition-all duration-1000 ease-out"
-                      />
-                    </svg>
-                    <span className="text-xs font-bold text-slate-800">{mealPercent}%</span>
-                  </div>
+                  <Card
+                    key={idx}
+                    className={`min-w-[240px] sm:min-w-[260px] max-w-[290px] flex-1 shrink-0 border-l-4 ${m.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300`}
+                  >
+                    <CardContent className="p-3 flex items-center justify-between gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${m.badgeBg} shrink-0`}>
+                              {m.status} ({m.time})
+                            </span>
+                          </div>
+                          <h4 className="font-bold text-xs text-slate-900 flex items-center gap-1 truncate mt-0.5">
+                            <Clock className="w-3.5 h-3.5 text-slate-500" /> {m.name}
+                          </h4>
+                        </div>
+                        <div className="mt-2 text-[11px] font-semibold text-slate-500 flex items-center justify-between">
+                          <span>Served: <span className="text-slate-900 font-mono ml-0.5">{m.served} / {m.total}</span></span>
+                        </div>
+                        <div className="text-[10px] text-slate-400 mt-0.5 font-mono">{m.timeLabel}</div>
+                      </div>
+
+                      <div className="relative w-12 h-12 flex-shrink-0 flex items-center justify-center">
+                        <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
+                          <circle
+                            cx="28"
+                            cy="28"
+                            r={radius}
+                            stroke="currentColor"
+                            strokeWidth="5"
+                            fill="transparent"
+                            className="text-slate-100"
+                          />
+                          <circle
+                            cx="28"
+                            cy="28"
+                            r={radius}
+                            stroke={m.strokeColor}
+                            strokeWidth="5"
+                            fill="transparent"
+                            strokeDasharray={circumference}
+                            strokeDashoffset={strokeDashoffset}
+                            strokeLinecap="round"
+                            className="transition-all duration-1000 ease-out"
+                          />
+                        </svg>
+                        <span className="text-[11px] font-bold text-slate-800">{m.percent}%</span>
+                      </div>
+                    </CardContent>
+                  </Card>
                 );
-              })()}
+              })}
             </div>
 
-            <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between opacity-70">
-              <div>
-                <h4 className="font-bold text-sm text-slate-700">Dinner Scans</h4>
-                <p className="text-slate-500 text-[10px] mt-1">Starts in: 3 hours 8 minutes</p>
-              </div>
-              <span className="text-[10px] font-mono text-slate-500 font-semibold bg-slate-200 px-2 py-1 rounded">
-                18:00–21:00
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+            {/* Single Right Arrow for smooth slide */}
+            <button
+              onClick={handleSlideMealsRight}
+              className="absolute right-0 z-10 w-8 h-8 rounded-full bg-white shadow-md border border-slate-200 text-slate-700 hover:text-emerald-600 flex items-center justify-center transition-all hover:scale-105 active:scale-95 translate-x-2"
+              title="Slide Right"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* Live Access Scan Stream Table */}
