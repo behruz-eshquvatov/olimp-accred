@@ -1,6 +1,6 @@
 # 🏅 QR Badge Accreditation System - Mobile Scanner App ("OlimpAccred")
 
-This is the enterprise-grade Mobile Scanner Application for the **QR Badge Accreditation System ("PREZIDENT OLIMPIADASI" 2026)**. Built with React Native, Expo, and WatermelonDB (SQLite), it provides an ultra-fast, offline-first scanning experience for security operators and dining hall staff.
+This is the enterprise-grade Mobile Scanner Application for the **QR Badge Accreditation System ("PRESIDENTIAL OLYMPIAD" 2026)**. Built with React Native, Expo, and WatermelonDB (SQLite), it provides an ultra-fast, offline-first scanning experience for security operators and dining hall staff.
 
 ---
 
@@ -13,7 +13,7 @@ To log into the mobile scanner app:
 * *(You can also log in using `admin` / `admin` or any operator account created in the web panel).*
 
 > [!TIP]
-> **Offline Package Auto-Seed:** Logging in with `test` / `test` instantly initializes the local WatermelonDB SQLite database with mock zones (`Gate Entry 01`, `VIP Zona`, `Oshxona / Meal`) and test badges. This allows developers and testers to immediately test QR scanning, the targeting reticle, audio alarms, vibration haptics, and time-drift meal validation on physical phones or emulators without running a local backend API!
+> **Offline Package Auto-Seed:** Logging in with `test` / `test` instantly initializes the local WatermelonDB SQLite database with mock zones (`Gate Entry 01`, `VIP Zone`, `Dining Hall / Meal`) and test badges. This allows developers and testers to immediately test QR scanning, the targeting reticle, audio alarms, vibration haptics, and time-drift meal validation on physical phones or emulators without running a local backend API!
 
 ---
 

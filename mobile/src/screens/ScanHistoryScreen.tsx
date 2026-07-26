@@ -82,8 +82,8 @@ export const ScanHistoryScreen = () => {
           result: log.result,
           reason: log.reason,
           isSynced: log.isSynced,
-          participantName: p ? p.fullName : 'Noma\'lum ishtirokchi',
-          categoryName: c ? c.name : 'MEHMON',
+          participantName: p ? p.fullName : 'Unknown Participant',
+          categoryName: c ? c.name : 'GUEST',
           zoneName: z ? z.name : 'Gate Entry 01',
           type: 'access'
         });
@@ -99,9 +99,9 @@ export const ScanHistoryScreen = () => {
           result: log.result,
           reason: log.reason,
           isSynced: log.isSynced,
-          participantName: p ? p.fullName : 'Noma\'lum ishtirokchi',
-          categoryName: c ? c.name : 'MEHMON',
-          zoneName: log.mealType === 'lunch' ? 'Tushlik (Lunch)' : 'Oshxona (Meal)',
+          participantName: p ? p.fullName : 'Unknown Participant',
+          categoryName: c ? c.name : 'GUEST',
+          zoneName: log.mealType === 'lunch' ? 'Lunch' : 'Dining Hall (Meal)',
           type: 'meal'
         });
       }
@@ -128,7 +128,7 @@ export const ScanHistoryScreen = () => {
   };
 
   const renderItem = ({ item }: { item: HistoryItem }) => {
-    const isWarning = !item.result && (item.reason || '').toLowerCase().includes('allaqachon');
+    const isWarning = !item.result && (item.reason || '').toLowerCase().includes('already received');
     const statusColor = item.result ? '#10B981' : isWarning ? '#F59E0B' : '#EF4444';
     const statusText = item.result ? 'Granted' : isWarning ? 'Warning' : 'Denied';
 
@@ -181,8 +181,8 @@ export const ScanHistoryScreen = () => {
           </View>
         ) : logs.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>Hozircha tarix mavjud emas</Text>
-            <Text style={styles.emptySubtitle}>Skaner qilingan hamma ma'lumotlar shu yerda ko'rinadi</Text>
+            <Text style={styles.emptyTitle}>No scan history yet</Text>
+            <Text style={styles.emptySubtitle}>All scanned records will appear here</Text>
           </View>
         ) : (
           <FlatList

@@ -29,14 +29,14 @@ export const SyncService = {
       const todayStr = new Date().toISOString().split('T')[0];
       data = {
         zones: [
-          { id: 'zone-vip-1', name: 'VIP Zona', code: 'VIP', zone_type: 'access' },
-          { id: 'zone-main-1', name: 'Asosiy Arena', code: 'MAIN', zone_type: 'access' },
-          { id: 'zone-rest-1', name: 'Restoran / Oshxona', code: 'REST', zone_type: 'meal' },
+          { id: 'zone-vip-1', name: 'VIP Zone', code: 'VIP', zone_type: 'access' },
+          { id: 'zone-main-1', name: 'Main Arena', code: 'MAIN', zone_type: 'access' },
+          { id: 'zone-rest-1', name: 'Restaurant / Dining Hall', code: 'REST', zone_type: 'meal' },
         ],
         categories: [
-          { id: 'cat-vip', name: 'VIP Mehmon', color: '#8B5CF6', allowed_zone_ids: ['zone-vip-1', 'zone-main-1', 'zone-rest-1'], has_meal_access: true },
-          { id: 'cat-athlete', name: 'Sportchi', color: '#10B981', allowed_zone_ids: ['zone-main-1', 'zone-rest-1'], has_meal_access: true },
-          { id: 'cat-press', name: 'Jurnalist / Press', color: '#F59E0B', allowed_zone_ids: ['zone-main-1'], has_meal_access: false },
+          { id: 'cat-vip', name: 'VIP Guest', color: '#8B5CF6', allowed_zone_ids: ['zone-vip-1', 'zone-main-1', 'zone-rest-1'], has_meal_access: true },
+          { id: 'cat-athlete', name: 'Athlete', color: '#10B981', allowed_zone_ids: ['zone-main-1', 'zone-rest-1'], has_meal_access: true },
+          { id: 'cat-press', name: 'Journalist / Press', color: '#F59E0B', allowed_zone_ids: ['zone-main-1'], has_meal_access: false },
         ],
         participants: [
           { id: 'p-1', full_name: 'Ali Valiyev', category_id: 'cat-vip', status: 'active', qr_code: 'TEST-QR-123' },

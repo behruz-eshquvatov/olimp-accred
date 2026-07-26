@@ -13,8 +13,8 @@ async function main() {
   const roles = [
     { name: 'SUPER_ADMIN', permissions: ['all'] },
     { name: 'OPERATOR', permissions: ['participant.create', 'participant.read'] },
-    { name: 'ZONA_MANAGER', permissions: ['zone.manage', 'zone.read'] },
-    { name: 'OSHXONA_XODIMI', permissions: ['meal.scan'] },
+    { name: 'ZONE_MANAGER', permissions: ['zone.manage', 'zone.read'] },
+    { name: 'MEAL_STAFF', permissions: ['meal.scan'] },
   ];
 
   const createdRoles: Record<string, any> = {};

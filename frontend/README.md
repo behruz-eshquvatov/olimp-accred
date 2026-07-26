@@ -1,6 +1,6 @@
 # 🏅 QR Badge Accreditation System - Frontend Admin Dashboard
 
-This is the enterprise web admin panel for the **QR Badge Accreditation System ("PREZIDENT OLIMPIADASI" 2026)**. Built with React 18, TypeScript, Vite, Tailwind CSS, and Shadcn UI, it features a stunning Glassmorphic design, live occupancy reporting, badge generation, and Excel/PDF export capabilities.
+This is the enterprise web admin panel for the **QR Badge Accreditation System ("PRESIDENTIAL OLYMPIAD" 2026)**. Built with React 18, TypeScript, Vite, Tailwind CSS, and Shadcn UI, it features a stunning Glassmorphic design, live occupancy reporting, badge generation, and Excel/PDF export capabilities.
 
 ---
 
@@ -42,4 +42,4 @@ To log into the admin dashboard at `http://localhost:5173`:
 * **Modern Design System:** Curated color palettes, sleek dark modes, dynamic hover animations, and premium typography (Outfit / Inter).
 * **Live QR Scanner:** Built-in web camera QR scanner (`/scanner`) for stationary accreditation and checkpoint desks.
 * **Excel & PDF Export:** Export participant lists and audit logs to `.xlsx` or `.pdf` with one click.
-* **Role-Based Access Control:** UI elements adapt dynamically based on user permissions (`SUPER_ADMIN`, `OPERATOR`, `ZONA_MANAGER`).
+* **Role-Based Access Control:** UI elements adapt dynamically based on user permissions (`SUPER_ADMIN`, `OPERATOR`, `ZONE_MANAGER`).

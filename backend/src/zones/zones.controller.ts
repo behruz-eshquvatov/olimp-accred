@@ -14,14 +14,14 @@ export class ZonesController {
   constructor(private readonly zonesService: ZonesService) {}
 
   @Post()
-  @Roles('SUPER_ADMIN', 'ZONA_MANAGER')
-  @ApiOperation({ summary: 'Create a new zone (Requires ZONA_MANAGER or SUPER_ADMIN)' })
+  @Roles('SUPER_ADMIN', 'ZONE_MANAGER')
+  @ApiOperation({ summary: 'Create a new zone (Requires ZONE_MANAGER or SUPER_ADMIN)' })
   create(@Body() createZoneDto: CreateZoneDto) {
     return this.zonesService.create(createZoneDto);
   }
 
   @Get()
-  @Roles('SUPER_ADMIN', 'ZONA_MANAGER', 'OPERATOR')
+  @Roles('SUPER_ADMIN', 'ZONE_MANAGER', 'OPERATOR')
   @ApiOperation({ summary: 'Get all zones' })
   findAll() {
     return this.zonesService.findAll();

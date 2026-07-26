@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { QrCode, CheckCircle2, ShieldAlert, AlertTriangle, RefreshCw, Zap } from 'lucide-react';
+import { useState } from 'react';
+import { QrCode, CheckCircle2, ShieldAlert, AlertTriangle, Zap } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';

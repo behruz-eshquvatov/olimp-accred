@@ -145,7 +145,7 @@ export const CameraScannerScreen = () => {
 
     if (!activeZone) {
       triggerHaptic([0, 100, 100, 100]);
-      showModalResult('denied', 'ZONA TANLANMAGAN', 'Iltimos, avval zonani tanlang', 'Noma\'lum', 'XATOLIK', '#EF4444');
+      showModalResult('denied', 'NO ZONE SELECTED', 'Please select a zone first', 'Unknown', 'ERROR', '#EF4444');
       return;
     }
 
@@ -156,21 +156,21 @@ export const CameraScannerScreen = () => {
       let result = false;
       let isWarning = false;
       let reason = '';
-      let pName = 'Noma\'lum ishtirokchi';
-      let cName = 'MEHMON';
+      let pName = 'Unknown Participant';
+      let cName = 'GUEST';
       let cColor = '#2563EB';
       let photoUrl = '';
       let activeSchedule: MealSchedule | undefined;
 
       if (found.length === 0) {
-        reason = 'Ishtirokchi topilmadi (Invalid QR Badge)';
+        reason = 'Participant not found (Invalid QR Badge)';
       } else {
         const participant = found[0];
         pName = participant.fullName;
         photoUrl = participant.photoUrl || '';
         
         if (participant.status !== 'active') {
-          reason = `Badge holati: ${participant.status.toUpperCase()}`;
+          reason = `Badge status: ${participant.status.toUpperCase()}`;
         } else {
           const categories = database.collections.get<Category>('categories');
           try {
@@ -181,12 +181,12 @@ export const CameraScannerScreen = () => {
             // 1. Check general zone access
             const allowedZones = JSON.parse(category.allowedZoneIds || '[]');
             if (!allowedZones.includes(activeZone.id)) {
-              reason = `${activeZone.name} zonasiga ruxsat yo'q`;
+              reason = `No access to ${activeZone.name}`;
             } else {
               // 2. If it's a meal zone, apply meal checking rules with Time Drift Monitor!
               if (activeZone.zoneType === 'meal') {
                 if (!category.hasMealAccess) {
-                  reason = "Ovqatlanish huquqi yo'q (No Meal Access)";
+                  reason = "No Meal Access";
                 } else {
                   // Apply timeDriftOffset to Date.now() for precise server-synced clock check
                   const syncedNowTime = Date.now() + (timeDriftOffset || 0);
@@ -208,7 +208,7 @@ export const CameraScannerScreen = () => {
                   });
 
                   if (!activeSchedule) {
-                    reason = "Hozirgi vaqtda faol ovqatlanish sloti yo'q";
+                    reason = "No active meal schedule right now";
                   } else {
                     // Check if already eaten today during this slot
                     const mealLogsCollection = database.collections.get<MealLog>('meal_logs');
@@ -226,7 +226,7 @@ export const CameraScannerScreen = () => {
 
                     if (existingLogs.length > 0) {
                       isWarning = true;
-                      reason = "ALLAQACHON OLGAN (Already received quota today)";
+                      reason = "ALREADY RECEIVED (Quota taken today)";
                     } else {
                       result = true;
                     }
@@ -238,7 +238,7 @@ export const CameraScannerScreen = () => {
               }
             }
           } catch (e) {
-            reason = 'Kategoriya ruxsati aniqlanmadi';
+            reason = 'Category access undefined';
           }
         }
       }
@@ -251,7 +251,7 @@ export const CameraScannerScreen = () => {
           log.zoneId = activeZone.id;
           log.timestamp = Date.now();
           log.result = result;
-          log.reason = isWarning ? 'ALLAQACHON OLGAN' : reason;
+          log.reason = isWarning ? 'ALREADY RECEIVED' : reason;
           log.deviceId = deviceId || 'Gate_01';
           log.isSynced = false;
         });
@@ -263,7 +263,7 @@ export const CameraScannerScreen = () => {
             log.mealType = activeSchedule.mealType;
             log.timestamp = Date.now();
             log.result = result;
-            log.reason = isWarning ? 'ALLAQACHON OLGAN' : reason;
+            log.reason = isWarning ? 'ALREADY RECEIVED' : reason;
             log.isSynced = false;
           });
         }
@@ -278,7 +278,7 @@ export const CameraScannerScreen = () => {
         showModalResult(
           'granted',
           activeZone.zoneType === 'meal' ? 'MEAL RECEIVED' : 'ACCESS GRANTED',
-          'Kirish muvaffaqiyatli tasdiqlandi',
+          'Access successfully verified',
           pName,
           cName,
           cColor,
@@ -288,8 +288,8 @@ export const CameraScannerScreen = () => {
         triggerHaptic([0, 150, 100, 150]);
         showModalResult(
           'warning',
-          activeZone.zoneType === 'meal' ? 'ALLAQACHON OLGAN ⚠️' : 'AREA ALREADY ENTERED',
-          reason || "Ushbu hududga avval kirilgan yoki ovqat olingan",
+          activeZone.zoneType === 'meal' ? 'ALREADY RECEIVED ⚠️' : 'AREA ALREADY ENTERED',
+          reason || "Area already entered or quota received",
           pName,
           cName,
           cColor,
@@ -300,7 +300,7 @@ export const CameraScannerScreen = () => {
         showModalResult(
           'denied',
           activeZone.zoneType === 'meal' ? 'MEAL DENIED' : 'ACCESS DENIED',
-          reason || 'Kirish ruxsati yo\'q',
+          reason || 'No access permission',
           pName,
           cName,
           cColor,
@@ -311,7 +311,7 @@ export const CameraScannerScreen = () => {
     } catch (error) {
       console.error(error);
       triggerHaptic([0, 100, 100, 100]);
-      showModalResult('denied', 'XATOLIK', 'QR kodni skanerlashda xatolik yuz berdi', 'Noma\'lum', 'XATO', '#EF4444');
+      showModalResult('denied', 'ERROR', 'An error occurred while scanning QR code', 'Unknown', 'ERROR', '#EF4444');
     }
   };
 
@@ -320,9 +320,9 @@ export const CameraScannerScreen = () => {
   if (!permission.granted) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
-        <Text style={styles.noPermText}>Kameradan foydalanish uchun ruxsat kerak</Text>
+        <Text style={styles.noPermText}>Camera permission is required</Text>
         <TouchableOpacity style={styles.permBtn} onPress={requestPermission}>
-          <Text style={styles.permBtnText}>Ruxsat berish</Text>
+          <Text style={styles.permBtnText}>Grant Permission</Text>
         </TouchableOpacity>
       </View>
     );
@@ -378,7 +378,7 @@ export const CameraScannerScreen = () => {
             <View>
               <Text style={styles.toastTitle}>Recent Scans</Text>
               <Text style={styles.toastName} numberOfLines={1}>
-                {lastToast ? `${lastToast.name} (${lastToast.result ? 'granted' : 'denied'})` : 'Hozircha skanov yo\'q'}
+                {lastToast ? `${lastToast.name} (${lastToast.result ? 'granted' : 'denied'})` : 'No recent scans'}
               </Text>
             </View>
           </View>

@@ -1,16 +1,11 @@
 import React, { useState } from 'react';
 import {
- Settings,
- Shield,
- Clock,
- Database,
- Lock,
- Globe,
- Bell,
- Save,
- CheckCircle,
- Key,
- Users,
+  Settings,
+  Shield,
+  Clock,
+  Globe,
+  Save,
+  CheckCircle,
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';

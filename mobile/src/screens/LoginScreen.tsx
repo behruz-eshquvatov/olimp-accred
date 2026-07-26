@@ -27,7 +27,7 @@ export const LoginScreen = () => {
 
   const handleLogin = async () => {
     if (!username.trim() || !password.trim()) {
-      Alert.alert('Xatolik', 'Iltimos, login va parol ni kiriting.');
+      Alert.alert('Error', 'Please enter username and password.');
       return;
     }
 
@@ -60,7 +60,7 @@ export const LoginScreen = () => {
         throw new Error('No token returned');
       }
     } catch (error) {
-      Alert.alert('Kirishda xatolik', 'Login, parol noto\'g\'ri yoki server bilan aloqa yo\'q.');
+      Alert.alert('Login Error', 'Invalid credentials or no connection to server.');
     } finally {
       setIsSubmitting(false);
     }
@@ -80,18 +80,18 @@ export const LoginScreen = () => {
             <View style={styles.logoBadge}>
               <QrCode size={36} color="#2563EB" />
             </View>
-            <Text style={styles.brandSubtitle}>2026 QR TIZIMI</Text>
-            <Text style={styles.title}>PRESIDENT OLIMP</Text>
+            <Text style={styles.brandSubtitle}>2026 QR SYSTEM</Text>
+            <Text style={styles.title}>PRESIDENTIAL OLYMPIAD</Text>
             <View style={styles.divider} />
           </View>
 
-          <Text style={styles.instruction}>Tizimga kirish uchun ma'lumotlarni kiriting</Text>
+          <Text style={styles.instruction}>Enter credentials to access the system</Text>
 
           <View style={styles.inputGroup}>
             <User size={20} color="#64748B" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Foydalanuvchi nomi"
+              placeholder="Username"
               placeholderTextColor="#94A3B8"
               value={username}
               onChangeText={setUsername}
@@ -104,7 +104,7 @@ export const LoginScreen = () => {
             <Lock size={20} color="#64748B" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Parol"
+              placeholder="Password"
               placeholderTextColor="#94A3B8"
               value={password}
               onChangeText={setPassword}
@@ -128,7 +128,7 @@ export const LoginScreen = () => {
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <View style={styles.buttonRow}>
-                  <Text style={styles.buttonText}>TIZIMGA KIRISH</Text>
+                  <Text style={styles.buttonText}>SIGN IN</Text>
                   <ArrowRight size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
                 </View>
               )}

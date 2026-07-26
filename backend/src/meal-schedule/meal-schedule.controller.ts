@@ -14,14 +14,14 @@ export class MealScheduleController {
   constructor(private readonly mealScheduleService: MealScheduleService) {}
 
   @Post()
-  @Roles('SUPER_ADMIN', 'OSHXONA_XODIMI')
+  @Roles('SUPER_ADMIN', 'MEAL_STAFF')
   @ApiOperation({ summary: 'Create a new meal schedule' })
   create(@Body() createMealScheduleDto: CreateMealScheduleDto) {
     return this.mealScheduleService.create(createMealScheduleDto);
   }
 
   @Get()
-  @Roles('SUPER_ADMIN', 'OSHXONA_XODIMI', 'OPERATOR')
+  @Roles('SUPER_ADMIN', 'MEAL_STAFF', 'OPERATOR')
   @ApiOperation({ summary: 'Get all meal schedules' })
   findAll() {
     return this.mealScheduleService.findAll();

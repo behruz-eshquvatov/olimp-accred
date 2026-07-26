@@ -56,9 +56,9 @@ export const DeviceSettingsScreen = () => {
     setIsSyncing(true);
     try {
       await SyncService.syncAll(userToken || undefined);
-      Alert.alert('Muvaffaqiyatli', 'Barcha ma\'lumotlar sinxronizatsiya qilindi!');
+      Alert.alert('Success', 'All data has been synchronized successfully!');
     } catch (e) {
-      Alert.alert('Xatolik', 'Sinxronizatsiya amalga oshmadi. Tarmoqni tekshiring.');
+      Alert.alert('Error', 'Synchronization failed. Please check your network connection.');
     } finally {
       setIsSyncing(false);
     }
@@ -67,12 +67,12 @@ export const DeviceSettingsScreen = () => {
   const handleLogout = () => {
     if (pendingLogsCount > 0) {
       Alert.alert(
-        '⚠️ DIQQAT! SINXRONIZATSIYA QILINMAGAN MA\'LUMOTLAR MAVJUD',
-        `Tizimda ${pendingLogsCount} ta sinxronizatsiya qilinmagan skanerlash logi bor. Agar hozir tizimdan chiqsangiz, bu ma\'lumotlar o'chib ketadi! Skanerlash loglarini yo'qotmaslik uchun avval sinxronizatsiya qiling.`,
+        '⚠️ WARNING! UNSYNCED LOGS PRESENT',
+        `There are ${pendingLogsCount} unsynced scan logs. Logging out now will delete them permanently! Please synchronize before logging out.`,
         [
-          { text: 'Bekor qilish', style: 'cancel' },
+          { text: 'Cancel', style: 'cancel' },
           { 
-            text: 'Baribir chiqish (O\'chirish)', 
+            text: 'Logout anyway (Delete logs)', 
             style: 'destructive', 
             onPress: () => logout() 
           }
@@ -80,18 +80,18 @@ export const DeviceSettingsScreen = () => {
       );
     } else {
       Alert.alert(
-        'Tizimdan chiqish',
-        'Haqiqatan ham operator sessiyasini yakunlamoqchimisiz?',
+        'Logout',
+        'Are you sure you want to end the operator session?',
         [
-          { text: 'Yo\'q', style: 'cancel' },
-          { text: 'Ha, chiqish', style: 'destructive', onPress: () => logout() }
+          { text: 'No', style: 'cancel' },
+          { text: 'Yes, Logout', style: 'destructive', onPress: () => logout() }
         ]
       );
     }
   };
 
   const formatLastSync = (ts: number | null) => {
-    if (!ts) return 'Hozircha bo\'lmagan';
+    if (!ts) return 'Never synced';
     return new Date(ts).toLocaleTimeString();
   };
 
@@ -167,7 +167,7 @@ export const DeviceSettingsScreen = () => {
               <View>
                 <Text style={styles.syncStatusTitle}>Pending Offline Logs</Text>
                 <Text style={styles.syncStatusSubtitle}>
-                  Oxirgi sinxronizatsiya: {formatLastSync(lastSyncTimestamp)}
+                  Last synchronized: {formatLastSync(lastSyncTimestamp)}
                 </Text>
               </View>
               <View style={[styles.countBadge, pendingLogsCount > 0 && styles.countBadgeWarning]}>
@@ -181,7 +181,7 @@ export const DeviceSettingsScreen = () => {
               <View style={styles.warningBox}>
                 <AlertTriangle size={18} color="#D97706" />
                 <Text style={styles.warningText}>
-                  {pendingLogsCount} ta log serverga yuklanishni kutmoqda.
+                  {pendingLogsCount} logs waiting to be uploaded to server.
                 </Text>
               </View>
             )}
@@ -210,7 +210,7 @@ export const DeviceSettingsScreen = () => {
                 <Volume2 size={20} color="#475569" />
                 <View>
                   <Text style={styles.toggleTitle}>Enable Sound</Text>
-                  <Text style={styles.toggleSubtitle}>Ovozli ogohlantirish signallari</Text>
+                  <Text style={styles.toggleSubtitle}>Audio alert beeps on scan</Text>
                 </View>
               </View>
               <Switch 
@@ -228,7 +228,7 @@ export const DeviceSettingsScreen = () => {
                 <Vibrate size={20} color="#475569" />
                 <View>
                   <Text style={styles.toggleTitle}>Enable Haptic Feedback</Text>
-                  <Text style={styles.toggleSubtitle}>Skanerlanganda vibratsiya</Text>
+                  <Text style={styles.toggleSubtitle}>Vibration feedback on scan</Text>
                 </View>
               </View>
               <Switch 
@@ -243,7 +243,7 @@ export const DeviceSettingsScreen = () => {
           {/* Logout Area */}
           <TouchableOpacity style={styles.logoutBtn} activeOpacity={0.85} onPress={handleLogout}>
             <LogOut size={20} color="#EF4444" />
-            <Text style={styles.logoutText}>Logout (Sessiyani yakunlash)</Text>
+            <Text style={styles.logoutText}>Logout (End Session)</Text>
           </TouchableOpacity>
 
         </ScrollView>

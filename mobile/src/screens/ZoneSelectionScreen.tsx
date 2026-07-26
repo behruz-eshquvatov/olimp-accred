@@ -99,7 +99,7 @@ export const ZoneSelectionScreen = () => {
   };
 
   const formatLastSync = (ts: number | null) => {
-    if (!ts) return 'Hozircha bo\'lmagan';
+    if (!ts) return 'Never synced';
     const d = new Date(ts);
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   };
@@ -122,7 +122,7 @@ export const ZoneSelectionScreen = () => {
         {/* Top Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.welcomeSubtitle}>XUSH KELIBSIZ</Text>
+            <Text style={styles.welcomeSubtitle}>WELCOME</Text>
             <Text style={styles.welcomeTitle}>Operator ({deviceId})</Text>
           </View>
           <View style={styles.avatarCircle}>
@@ -141,7 +141,7 @@ export const ZoneSelectionScreen = () => {
             <Text style={styles.syncText}>
               {pendingLogsCount === 0 ? '🟢 Fully Synced' : `🟡 ${pendingLogsCount} Logs Pending`}
             </Text>
-            <Text style={styles.syncTime}>• Oxirgi: {formatLastSync(lastSyncTimestamp)}</Text>
+            <Text style={styles.syncTime}>• Last: {formatLastSync(lastSyncTimestamp)}</Text>
           </View>
           <TouchableOpacity 
             style={styles.syncBtn} 
@@ -157,14 +157,14 @@ export const ZoneSelectionScreen = () => {
         </View>
 
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <Text style={styles.sectionTitle}>ISHLASH ZONASINI TANLANG</Text>
-          <Text style={styles.sectionSubtitle}>Skanerlashni boshlash uchun kerakli darvozani yoki hududni tanlang</Text>
+          <Text style={styles.sectionTitle}>SELECT WORK ZONE</Text>
+          <Text style={styles.sectionSubtitle}>Choose a gate or zone to start scanning badges</Text>
 
           {isLoading ? (
             <ActivityIndicator size="large" color={Colors.primary} style={{ marginTop: 40 }} />
           ) : zones.length === 0 ? (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>Zonalari topilmadi. Sinxronizatsiya qiling.</Text>
+              <Text style={styles.emptyText}>No zones found. Please synchronize.</Text>
             </View>
           ) : (
             zones.map((zone) => {
@@ -187,8 +187,8 @@ export const ZoneSelectionScreen = () => {
                         {getZoneIcon(zone.zoneType, zone.code)}
                       </View>
                       <View>
-                        <Text style={styles.zoneCardTitle}>{zone.name || 'Noma\'lum zona'}</Text>
-                        <Text style={styles.zoneCardCode}>KOD: {zone.code || 'N/A'} • {(zone.zoneType || 'general').toUpperCase()}</Text>
+                        <Text style={styles.zoneCardTitle}>{zone.name || 'Unknown zone'}</Text>
+                        <Text style={styles.zoneCardCode}>CODE: {zone.code || 'N/A'} • {(zone.zoneType || 'general').toUpperCase()}</Text>
                       </View>
                     </View>
                     <View style={styles.zoneCardRight}>

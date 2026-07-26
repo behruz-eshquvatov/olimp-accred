@@ -1,58 +1,58 @@
-import React, { useState } from 'react';
-import { Users, UserPlus, Shield, CheckCircle, ShieldAlert, Key, Lock, Search } from 'lucide-react';
+import { useState } from 'react';
+import { Users, UserPlus, CheckCircle, Search } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { Card, CardContent } from '../../components/ui/card';
 
 export interface SystemUser {
- id: string;
- username: string;
- fullName: string;
- role: string; // 'SUPER_ADMIN' | 'OPERATOR' | 'ZONE_MANAGER' | 'SCANNER_GUARD' | 'DINING_STAFF'
- assignedZones?: string[];
- status: 'ACTIVE' | 'INACTIVE';
- lastLogin?: string;
+  id: string;
+  username: string;
+  fullName: string;
+  role: string; // 'SUPER_ADMIN' | 'OPERATOR' | 'ZONE_MANAGER' | 'SCANNER_GUARD' | 'DINING_STAFF'
+  assignedZones?: string[];
+  status: 'ACTIVE' | 'INACTIVE';
+  lastLogin?: string;
 }
 
 const mockUsers: SystemUser[] = [
- {
- id: '1',
- username: 'admin',
- fullName: 'Super Admin User',
- role: 'SUPER_ADMIN',
- status: 'ACTIVE',
- lastLogin: '2026-07-24 14:30',
- },
- {
- id: '2',
- username: 'operator1',
- fullName: 'Javohir Ro\'ziyev (Akkreditatsiya Operator)',
- role: 'OPERATOR',
- status: 'ACTIVE',
- lastLogin: '2026-07-24 12:15',
- },
- {
- id: '3',
- username: 'guard_vip',
- fullName: 'Sardor Sobirov (Qo\'riqchi / Nazoratchi)',
- role: 'SCANNER_GUARD',
- assignedZones: ['VIP & Presidium Zone'],
- status: 'ACTIVE',
- lastLogin: '2026-07-24 09:40',
- },
- {
- id: '4',
- username: 'dining_staff1',
- fullName: 'Malika Umarova (Oshxona xodimi)',
- role: 'DINING_STAFF',
- assignedZones: ['Athletes Dining Hall'],
- status: 'ACTIVE',
- lastLogin: '2026-07-24 11:05',
- },
+  {
+    id: '1',
+    username: 'admin',
+    fullName: 'Super Admin User',
+    role: 'SUPER_ADMIN',
+    status: 'ACTIVE',
+    lastLogin: '2026-07-24 14:30',
+  },
+  {
+    id: '2',
+    username: 'operator1',
+    fullName: "Javohir Ro'ziyev (Accreditation Operator)",
+    role: 'OPERATOR',
+    status: 'ACTIVE',
+    lastLogin: '2026-07-24 12:15',
+  },
+  {
+    id: '3',
+    username: 'guard_vip',
+    fullName: "Sardor Sobirov (Security Guard / Inspector)",
+    role: 'SCANNER_GUARD',
+    assignedZones: ['VIP & Presidium Zone'],
+    status: 'ACTIVE',
+    lastLogin: '2026-07-24 09:40',
+  },
+  {
+    id: '4',
+    username: 'dining_staff1',
+    fullName: 'Malika Umarova (Dining Hall Staff)',
+    role: 'DINING_STAFF',
+    assignedZones: ['Athletes Dining Hall'],
+    status: 'ACTIVE',
+    lastLogin: '2026-07-24 11:05',
+  },
 ];
 
 export default function UsersPage() {
- const [users, setUsers] = useState<SystemUser[]>(mockUsers);
+  const [users] = useState<SystemUser[]>(mockUsers);
  const [search, setSearch] = useState('');
 
  const filteredUsers = users.filter(

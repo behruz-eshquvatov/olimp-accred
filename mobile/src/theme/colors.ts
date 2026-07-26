@@ -21,19 +21,19 @@ export const Colors = {
       bg: '#10B981',          // Emerald Green
       text: '#FFFFFF',
       icon: '#FFFFFF',
-      label: 'KIRISH RUXSAT ETILDI ✅',
+      label: 'ACCESS GRANTED ✅',
     },
     denied: {
       bg: '#EF4444',          // Vivid Crimson Red
       text: '#FFFFFF',
       icon: '#FFFFFF',
-      label: 'KIRISH RAD ETILDI ❌',
+      label: 'ACCESS DENIED ❌',
     },
     warning: {
       bg: '#F59E0B',          // Bright Amber Orange
       text: '#FFFFFF',
       icon: '#FFFFFF',
-      label: 'ALLAQACHON OLGAN ⚠️',
+      label: 'ALREADY RECEIVED ⚠️',
     },
     offline: {
       bg: '#0284C7',          // Sky Blue
@@ -45,12 +45,12 @@ export const Colors = {
 
   // Category Banner Neon Colors (Visible on badges & mobile)
   categories: {
-    VIP: { color: '#D97706', text: 'VIP MEHMON', badgeBg: '#FEF3C7' },
-    ATHLETE: { color: '#2563EB', text: 'SPORTCHI', badgeBg: '#DBEAFE' },
-    COACH: { color: '#0D9488', text: 'MURABBIY / HAKAM', badgeBg: '#CCFBF1' },
-    MEDIA: { color: '#7C3AED', text: 'JURNALIST / PRESS', badgeBg: '#EDE9FE' },
-    VOLUNTEER: { color: '#059669', text: 'VOLONTYOR', badgeBg: '#D1FAE5' },
-    STAFF: { color: '#334155', text: 'TASHKILOTCHI', badgeBg: '#E2E8F0' },
+    VIP: { color: '#D97706', text: 'VIP GUEST', badgeBg: '#FEF3C7' },
+    ATHLETE: { color: '#2563EB', text: 'ATHLETE', badgeBg: '#DBEAFE' },
+    COACH: { color: '#0D9488', text: 'COACH / JUDGE', badgeBg: '#CCFBF1' },
+    MEDIA: { color: '#7C3AED', text: 'JOURNALIST / PRESS', badgeBg: '#EDE9FE' },
+    VOLUNTEER: { color: '#059669', text: 'VOLUNTEER', badgeBg: '#D1FAE5' },
+    STAFF: { color: '#334155', text: 'ORGANIZER / STAFF', badgeBg: '#E2E8F0' },
   },
 } as const;
 

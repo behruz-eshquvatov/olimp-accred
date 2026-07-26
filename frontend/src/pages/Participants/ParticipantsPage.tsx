@@ -1,18 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import {
- Users,
- Search,
- Plus,
- Upload,
- FileSpreadsheet,
- CheckCircle,
- AlertCircle,
- Loader2,
- ChevronLeft,
- ChevronRight,
- Filter,
- UserCheck,
- ShieldAlert,
+  Users,
+  Search,
+  Plus,
+  Upload,
+  FileSpreadsheet,
+  CheckCircle,
+  AlertCircle,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+  Filter,
+  UserCheck,
+  ShieldAlert,
+  QrCode,
 } from 'lucide-react';
 import api from '../../api/api';
 

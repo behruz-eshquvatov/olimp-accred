@@ -166,7 +166,7 @@ export const ScannerScreen = () => {
     setScanned(true);
 
     if (!activeZone) {
-      showStatusFlash('denied', 'ZONA TANLANMAGAN', 'Iltimos, avval zonani tanlang yoki sinxronlashtiring');
+      showStatusFlash('denied', 'NO ZONE SELECTED', 'Please select a zone or synchronize first');
       return;
     }
 
@@ -183,13 +183,13 @@ export const ScannerScreen = () => {
       let activeSchedule: MealSchedule | undefined;
 
       if (found.length === 0) {
-        reason = 'Ishtirokchi topilmadi (Invalid QR)';
+        reason = 'Participant not found (Invalid QR)';
       } else {
         const participant = found[0];
         pName = participant.fullName;
         
         if (participant.status !== 'active') {
-          reason = `Badge holati: ${participant.status.toUpperCase()}`;
+          reason = `Badge status: ${participant.status.toUpperCase()}`;
         } else {
           const categories = database.collections.get<Category>('categories');
           try {
@@ -200,12 +200,12 @@ export const ScannerScreen = () => {
             // Check general zone access first
             const allowedZones = JSON.parse(category.allowedZoneIds || '[]');
             if (!allowedZones.includes(activeZone.id)) {
-              reason = `${activeZone.name} zonasiga ruxsat yo'q`;
+              reason = `No access to ${activeZone.name}`;
             } else {
               // If it's a meal zone, apply meal checking rules
               if (activeZone.zoneType === 'meal') {
                 if (!category.hasMealAccess) {
-                  reason = "Ovqatlanish huquqi yo'q";
+                  reason = "No Meal Access";
                 } else {
                   const now = new Date();
                   const todayStr = now.toISOString().split('T')[0];
@@ -226,7 +226,7 @@ export const ScannerScreen = () => {
                   });
 
                   if (!activeSchedule) {
-                    reason = "Hozirgi vaqtda faol ovqatlanish sloti yo'q";
+                    reason = "No active meal schedule right now";
                   } else {
                     // Check if already eaten today during this slot
                     const mealLogsCollection = database.collections.get<MealLog>('meal_logs');
@@ -244,7 +244,7 @@ export const ScannerScreen = () => {
 
                     if (existingLogs.length > 0) {
                       isWarning = true;
-                      reason = "Ushbu vaqtda ovqatlanib bo'lingan";
+                      reason = "ALREADY RECEIVED (Quota taken today)";
                     } else {
                       result = true;
                     }
@@ -256,7 +256,7 @@ export const ScannerScreen = () => {
               }
             }
           } catch (e) {
-            reason = 'Kategoriya ruxsati aniqlanmadi';
+            reason = 'Category access undefined';
           }
         }
       }
@@ -268,7 +268,7 @@ export const ScannerScreen = () => {
           log.zoneId = activeZone.id;
           log.timestamp = Date.now();
           log.result = result;
-          log.reason = isWarning ? 'ALLAQACHON OLGAN' : reason;
+          log.reason = isWarning ? 'ALREADY RECEIVED' : reason;
           log.deviceId = 'mobile-device-1';
           log.isSynced = false;
         });
@@ -280,7 +280,7 @@ export const ScannerScreen = () => {
             log.mealType = activeSchedule.mealType;
             log.timestamp = Date.now();
             log.result = result;
-            log.reason = isWarning ? 'ALLAQACHON OLGAN' : reason;
+            log.reason = isWarning ? 'ALREADY RECEIVED' : reason;
             log.isSynced = false;
           });
         }
@@ -290,8 +290,8 @@ export const ScannerScreen = () => {
         Vibration.vibrate(100); // Short vibration for success
         showStatusFlash(
           'granted',
-          'RUXSAT BERILDI ✅',
-          'Kirish muvaffaqiyatli tasdiqlandi',
+          'ACCESS GRANTED ✅',
+          'Access successfully verified',
           pName,
           cName,
           cColor
@@ -300,8 +300,8 @@ export const ScannerScreen = () => {
         Vibration.vibrate([0, 150, 100, 150]); // Warning vibration pattern
         showStatusFlash(
           'warning',
-          'ALLAQACHON OLGAN ⚠️',
-          reason || "Ushbu vaqtda ovqatlanib bo'lingan",
+          'ALREADY RECEIVED ⚠️',
+          reason || "Area already entered or quota received",
           pName,
           cName,
           cColor
@@ -310,8 +310,8 @@ export const ScannerScreen = () => {
         Vibration.vibrate([0, 100, 100, 100]); // Double vibration for error
         showStatusFlash(
           'denied',
-          'KIRISH RAD ETILDI ❌',
-          reason || 'Ruxsat berilmadi',
+          'ACCESS DENIED ❌',
+          reason || 'No access permission',
           pName,
           cName,
           cColor
@@ -320,7 +320,7 @@ export const ScannerScreen = () => {
 
     } catch (error) {
       console.error(error);
-      showStatusFlash('denied', 'XATOLIK', 'QR kodni skanerlashda xatolik yuz berdi');
+      showStatusFlash('denied', 'ERROR', 'An error occurred while scanning QR code');
     }
   };
 
@@ -331,12 +331,12 @@ export const ScannerScreen = () => {
   if (!permission.granted) {
     return (
       <View style={styles.container}>
-        <Text style={styles.message}>Kameradan foydalanish uchun ruxsat kerak</Text>
+        <Text style={styles.message}>Camera permission is required</Text>
         <TouchableOpacity style={styles.primaryButton} onPress={requestPermission}>
-          <Text style={styles.buttonText}>Ruxsat berish</Text>
+          <Text style={styles.buttonText}>Grant Permission</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.logoutButton} onPress={logout}>
-          <Text style={styles.buttonText}>Tizimdan chiqish</Text>
+          <Text style={styles.buttonText}>Logout</Text>
         </TouchableOpacity>
       </View>
     );
@@ -376,9 +376,9 @@ export const ScannerScreen = () => {
             <MapPin size={24} color={Colors.primary} />
           </View>
           <View style={styles.zoneTextWrapper}>
-            <Text style={styles.zoneLabel}>JORIY ZONA (TAP TO SWITCH)</Text>
+            <Text style={styles.zoneLabel}>CURRENT ZONE (TAP TO SWITCH)</Text>
             <Text style={styles.zoneName} numberOfLines={1}>
-              {activeZone ? `${activeZone.name}` : 'Yuklanmoqda...'}
+              {activeZone ? `${activeZone.name}` : 'Loading...'}
             </Text>
           </View>
           <View style={styles.switchIconWrapper}>
@@ -405,7 +405,7 @@ export const ScannerScreen = () => {
             </View>
             <View style={[styles.scanInstructionPill, { flexDirection: 'row', alignItems: 'center' }]}>
               <QrCode size={18} color={Colors.primaryDark} style={{ marginRight: 8 }} />
-              <Text style={styles.scanInstruction}>QR-kodni ramkaga to'g'rilang</Text>
+              <Text style={styles.scanInstruction}>Point camera at QR code</Text>
             </View>
           </View>
         </View>
@@ -413,7 +413,7 @@ export const ScannerScreen = () => {
         {/* Footer */}
         <TouchableOpacity style={[styles.logoutButton, { flexDirection: 'row' }]} onPress={logout} activeOpacity={0.8}>
           <LogOut size={18} color="#EF4444" style={{ marginRight: 8 }} />
-          <Text style={[styles.logoutText, { color: '#EF4444' }]}>Tizimdan chiqish</Text>
+          <Text style={[styles.logoutText, { color: '#EF4444' }]}>Logout</Text>
         </TouchableOpacity>
       </View>
 
@@ -424,7 +424,7 @@ export const ScannerScreen = () => {
             <View style={styles.historyModalHeader}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <History size={22} color="#0F172A" />
-                <Text style={styles.historyModalTitle}>Oxirgi сканов tarixi</Text>
+                <Text style={styles.historyModalTitle}>Recent Scan History</Text>
               </View>
               <TouchableOpacity onPress={() => setHistoryVisible(false)} style={styles.closeBtn}>
                 <X size={18} color="#64748B" />
@@ -433,7 +433,7 @@ export const ScannerScreen = () => {
             {historyLogs.length === 0 ? (
               <View style={styles.emptyHistory}>
                 <Inbox size={48} color="#CBD5E1" style={{ marginBottom: 12 }} />
-                <Text style={styles.emptyHistoryText}>Hozircha сканерлаш tarixi mavjud emas</Text>
+                <Text style={styles.emptyHistoryText}>No scan history yet</Text>
               </View>
             ) : (
               <FlatList
@@ -450,7 +450,7 @@ export const ScannerScreen = () => {
                       )}
                     </View>
                     <View style={styles.historyRowInfo}>
-                      <Text style={styles.historyRowTitle}>{item.result ? 'RUXSAT BERILDI' : 'RAD ETILDI'}</Text>
+                      <Text style={styles.historyRowTitle}>{item.result ? 'GRANTED' : 'DENIED'}</Text>
                       <Text style={styles.historyRowReason}>{item.reason || `ID: ${item.participantId}`}</Text>
                     </View>
                     <View style={styles.historyRowMeta}>
@@ -495,7 +495,7 @@ export const ScannerScreen = () => {
                     <Text style={styles.participantFlashName}>{scanResult.participantName}</Text>
                   </View>
                 )}
-                <Text style={styles.dismissHint}>Davom etish uchun bosing (Tap to continue)</Text>
+                <Text style={styles.dismissHint}>Tap anywhere to continue</Text>
               </View>
             </TouchableOpacity>
           </View>
