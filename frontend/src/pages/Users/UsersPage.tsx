@@ -113,10 +113,7 @@ export default function UsersPage() {
               ) : (
                 filteredUsers.map((u) => (
                   <tr key={u.id} className="hover:bg-slate-50 :bg-slate-800/50 transition-colors">
-                    <td className="px-6 py-4 font-bold text-slate-900 flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-slate-800 text-white font-bold flex items-center justify-center text-xs">
-                        {u.username.charAt(0).toUpperCase()}
-                      </div>
+                    <td className="px-6 py-4 font-bold text-slate-900">
                       <div>
                         <div>{u.fullName}</div>
                         <div className="text-xs font-mono font-normal text-blue-600">@{u.username}</div>

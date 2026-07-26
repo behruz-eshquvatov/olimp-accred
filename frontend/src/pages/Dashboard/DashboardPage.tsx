@@ -57,6 +57,13 @@ export default function DashboardPage() {
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
   const [scrollLeftPos, setScrollLeftPos] = useState(0);
+  const [zonesCanScrollLeft, setZonesCanScrollLeft] = useState(false);
+
+  const handleZonesScroll = () => {
+    if (zonesScrollRef.current) {
+      setZonesCanScrollLeft(zonesScrollRef.current.scrollLeft > 5);
+    }
+  };
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!zonesScrollRef.current) return;
@@ -93,6 +100,13 @@ export default function DashboardPage() {
   const [isMealsDragging, setIsMealsDragging] = useState(false);
   const [mealsStartX, setMealsStartX] = useState(0);
   const [mealsScrollLeftPos, setMealsScrollLeftPos] = useState(0);
+  const [mealsCanScrollLeft, setMealsCanScrollLeft] = useState(false);
+
+  const handleMealsScroll = () => {
+    if (mealsScrollRef.current) {
+      setMealsCanScrollLeft(mealsScrollRef.current.scrollLeft > 5);
+    }
+  };
 
   const handleMealsMouseDown = (e: React.MouseEvent) => {
     if (!mealsScrollRef.current) return;
@@ -331,11 +345,14 @@ export default function DashboardPage() {
 
           {/* Grab & Horizontal Scroll Carousel */}
           <div className="relative flex items-center group">
-            {/* Left side fade from background to transparent */}
-            <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-slate-100/90 to-transparent pointer-events-none z-10" />
+            {/* Left side fade from background to transparent (only visible when scrolled) */}
+            {zonesCanScrollLeft && (
+              <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-slate-100/95 to-transparent pointer-events-none z-10 transition-opacity duration-300 animate-in fade-in" />
+            )}
 
             <div
               ref={zonesScrollRef}
+              onScroll={handleZonesScroll}
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUpOrLeave}
@@ -467,11 +484,14 @@ export default function DashboardPage() {
           </div>
 
           <div className="relative flex items-center group">
-            {/* Left side fade from background to transparent */}
-            <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-slate-100/90 to-transparent pointer-events-none z-10" />
+            {/* Left side fade from background to transparent (only visible when scrolled) */}
+            {mealsCanScrollLeft && (
+              <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-slate-100/95 to-transparent pointer-events-none z-10 transition-opacity duration-300 animate-in fade-in" />
+            )}
 
             <div
               ref={mealsScrollRef}
+              onScroll={handleMealsScroll}
               onMouseDown={handleMealsMouseDown}
               onMouseMove={handleMealsMouseMove}
               onMouseUp={handleMealsMouseUpOrLeave}

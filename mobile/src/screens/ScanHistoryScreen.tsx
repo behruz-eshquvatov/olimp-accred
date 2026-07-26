@@ -135,9 +135,6 @@ export const ScanHistoryScreen = () => {
     return (
       <View style={styles.rowCard}>
         <View style={styles.rowLeft}>
-          <View style={[styles.avatarBox, { borderColor: statusColor }]}>
-            <User size={20} color={statusColor} />
-          </View>
           <View style={styles.infoBox}>
             <Text style={styles.participantName}>{item.participantName}</Text>
             <View style={styles.roleRow}>

@@ -417,32 +417,26 @@ export const CameraScannerScreen = () => {
           </View>
 
           <View style={styles.modalContent}>
-            {/* Participant Avatar Circle */}
+            {/* Scan Status Icon */}
             <View style={[
               styles.modalAvatarCircle, 
               { borderColor: scanModal.type === 'granted' ? '#10B981' : scanModal.type === 'warning' ? '#F59E0B' : '#EF4444' }
             ]}>
-              <User size={72} color={scanModal.type === 'granted' ? '#065F46' : scanModal.type === 'warning' ? '#92400E' : '#991B1B'} />
-              <View style={[
-                styles.avatarMiniBadge, 
-                { backgroundColor: scanModal.type === 'granted' ? '#10B981' : scanModal.type === 'warning' ? '#F59E0B' : '#EF4444' }
-              ]}>
-                {scanModal.type === 'granted' ? (
-                  <Check size={20} color="#FFFFFF" strokeWidth={3} />
-                ) : scanModal.type === 'warning' ? (
-                  <AlertTriangle size={18} color="#FFFFFF" strokeWidth={3} />
-                ) : (
-                  <X size={20} color="#FFFFFF" strokeWidth={3} />
-                )}
-              </View>
+              {scanModal.type === 'granted' ? (
+                <Check size={64} color="#10B981" strokeWidth={3} />
+              ) : scanModal.type === 'warning' ? (
+                <AlertTriangle size={60} color="#F59E0B" strokeWidth={3} />
+              ) : (
+                <X size={64} color="#EF4444" strokeWidth={3} />
+              )}
             </View>
 
             {/* Participant Name */}
             <Text style={styles.modalName}>{scanModal.participantName}</Text>
 
-            {/* Neon Role Badge */}
+            {/* Role Badge */}
             <View style={[styles.modalRolePill, { backgroundColor: scanModal.categoryColor || '#2563EB' }]}>
-              <Text style={styles.modalRoleText}>{scanModal.categoryName.toUpperCase()}</Text>
+              <Text style={styles.modalRoleText}>{scanModal.categoryName}</Text>
             </View>
 
             {/* Status & Reason Text */}

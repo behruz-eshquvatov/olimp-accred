@@ -359,10 +359,7 @@ export default function ParticipantsPage() {
  <tbody className="divide-y divide-slate-200 ">
  {participants.map((p) => (
  <tr key={p.id} className="hover:bg-slate-50 :bg-slate-800/50 transition-colors">
- <td className="px-6 py-4 font-semibold text-slate-900 flex items-center gap-3">
- <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 font-bold flex items-center justify-center text-xs">
- {p.fullName.charAt(0).toUpperCase()}
- </div>
+ <td className="px-6 py-4 font-semibold text-slate-900">
  <div>
  <div>{p.fullName}</div>
  {p.phone && <div className="text-xs font-normal text-slate-400">{p.phone}</div>}
@@ -493,11 +490,8 @@ export default function ParticipantsPage() {
  {selectedParticipantForBadge.category?.name || 'NOT ASSIGNED'}
  </div>
 
- {/* Participant Photo & Details */}
- <div className="flex-1 flex flex-col items-center justify-center p-3 text-center space-y-2">
- <div className="w-20 h-24 rounded-lg bg-slate-200 border-2 border-slate-300 flex items-center justify-center text-slate-400 font-bold text-xs shadow-inner">
- PHOTO 3x4
- </div>
+ {/* Participant Details */}
+ <div className="flex-1 flex flex-col items-center justify-center p-4 text-center space-y-2">
  <div>
  <h3 className="text-base font-extrabold text-slate-900 leading-tight">
  {selectedParticipantForBadge.fullName}
