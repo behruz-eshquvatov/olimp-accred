@@ -1,6 +1,6 @@
 import { Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { LogOut, LayoutDashboard, Users, QrCode, Settings, MapPin, Tag, FileText } from 'lucide-react';
+import { LogOut, LayoutDashboard, Users, QrCode, Settings, MapPin, Tag, FileText, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 export default function DashboardLayout() {
@@ -28,6 +28,7 @@ export default function DashboardLayout() {
  { name: 'Zones', icon: MapPin, path: '/zones' },
  { name: 'Reports', icon: FileText, path: '/reports' },
  { name: 'Categories', icon: Tag, path: '/categories' },
+ { name: 'System Users', icon: ShieldCheck, path: '/users' },
  { name: 'System Settings', icon: Settings, path: '/settings' }
  ] : []),
  ];
