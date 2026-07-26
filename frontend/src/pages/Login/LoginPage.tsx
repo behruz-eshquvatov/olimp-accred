@@ -152,7 +152,7 @@ export default function LoginPage() {
             
             <Button
               type="submit"
-              className="w-full h-11 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl font-semibold text-sm shadow-lg shadow-blue-600/20 transition-all duration-200 hover:shadow-xl hover:shadow-blue-600/25 active:scale-[0.98]"
+              className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all duration-200 active:scale-[0.98]"
               disabled={isLoading}
             >
               {isLoading ? (
