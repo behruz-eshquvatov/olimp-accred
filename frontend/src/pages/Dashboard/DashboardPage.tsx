@@ -36,32 +36,32 @@ export default function DashboardPage() {
  };
 
  // Mock live data for President Olimp 2026
- const stats = [
- {
- title: 'Jami Ishtirokchilar',
- value: '4,850',
- icon: Users,
- bg: 'bg-gradient-to-br from-blue-400 to-blue-600',
- },
- {
- title: 'Faol Badgeler',
- value: '4,620',
- icon: ShieldCheck,
- bg: 'bg-gradient-to-br from-emerald-400 to-emerald-600',
- },
- {
- title: 'Zonalardagi Odamlar (Live)',
- value: '1,240',
- icon: MapPin,
- bg: 'bg-gradient-to-br from-amber-400 to-amber-600',
- },
- {
- title: "Bugungi Ovqatlanish (Tushlik)",
- value: '2,180',
- icon: Utensils,
- bg: 'bg-gradient-to-br from-violet-400 to-violet-600',
- },
- ];
+  const stats = [
+    {
+      title: 'Total Participants',
+      value: '4,850',
+      icon: Users,
+      bg: 'bg-gradient-to-br from-blue-400 to-blue-600',
+    },
+    {
+      title: 'Active Badges',
+      value: '4,620',
+      icon: ShieldCheck,
+      bg: 'bg-gradient-to-br from-emerald-400 to-emerald-600',
+    },
+    {
+      title: 'People in Zones (Live)',
+      value: '1,240',
+      icon: MapPin,
+      bg: 'bg-gradient-to-br from-amber-400 to-amber-600',
+    },
+    {
+      title: "Today Meal Scans (Lunch)",
+      value: '2,180',
+      icon: Utensils,
+      bg: 'bg-gradient-to-br from-violet-400 to-violet-600',
+    },
+  ];
 
  const zones = [
  { name: 'VIP & Presidium Zone', code: 'VIP-01', count: 142, max: 200, status: 'NORMAL', color: 'border-l-amber-500' },
@@ -71,11 +71,11 @@ export default function DashboardPage() {
  ];
 
   const initialLogs = [
-  { id: '1', time: '14:52:10', name: 'Alimov Sherzod', category: 'SPORTCHI', zone: 'Athletes Dining Hall', result: 'GRANTED', reason: 'Tushlik berildi' },
-  { id: '2', time: '14:51:45', name: 'Kim Elena', category: 'JURNALIST', zone: 'Main Press Center', result: 'GRANTED', reason: 'Kirish ruxsat etildi' },
-  { id: '3', time: '14:50:02', name: 'Toshmatov Anvar', category: 'SPORTCHI', zone: 'Athletes Dining Hall', result: 'DENIED', reason: 'Bugun allaqachon olgan (12:30 da)' },
-  { id: '4', time: '14:48:30', name: 'Nazarov Rustam', category: 'VOLONTYOR', zone: 'VIP Zone', result: 'DENIED', reason: 'Ushbu zonaga ruxsat yo\'q' },
-  { id: '5', time: '14:45:12', name: 'Karimova Gulnora', category: 'VIP MEHMON', zone: 'VIP & Presidium Zone', result: 'GRANTED', reason: 'Kirish ruxsat etildi' },
+    { id: '1', time: '14:52:10', name: 'Alimov Sherzod', category: 'ATHLETE', zone: 'Athletes Dining Hall', result: 'GRANTED', reason: 'Lunch served' },
+    { id: '2', time: '14:51:45', name: 'Kim Elena', category: 'MEDIA', zone: 'Main Press Center', result: 'GRANTED', reason: 'Access granted' },
+    { id: '3', time: '14:50:02', name: 'Toshmatov Anvar', category: 'ATHLETE', zone: 'Athletes Dining Hall', result: 'DENIED', reason: 'Already served today (12:30)' },
+    { id: '4', time: '14:48:30', name: 'Nazarov Rustam', category: 'VOLUNTEER', zone: 'VIP Zone', result: 'DENIED', reason: 'No access to this zone' },
+    { id: '5', time: '14:45:12', name: 'Karimova Gulnora', category: 'VIP GUEST', zone: 'VIP & Presidium Zone', result: 'GRANTED', reason: 'Access granted' },
   ];
 
   const [recentLogs, setRecentLogs] = useState(initialLogs);
@@ -87,12 +87,12 @@ export default function DashboardPage() {
     socket.on('scanUpdate', (payload: any) => {
       const newLog = {
         id: Math.random().toString(36).substr(2, 9),
-        time: new Date(payload.timestamp || Date.now()).toLocaleTimeString('uz-UZ'),
-        name: payload.participantName || 'Noma\'lum',
+        time: new Date(payload.timestamp || Date.now()).toLocaleTimeString('en-US'),
+        name: payload.participantName || 'Unknown',
         category: payload.category || '-',
-        zone: payload.zoneName || 'No\'malum zona',
+        zone: payload.zoneName || 'Unknown zone',
         result: payload.granted ? 'GRANTED' : 'DENIED',
-        reason: payload.reason || (payload.granted ? 'Ruxsat etildi' : 'Rad etildi'),
+        reason: payload.reason || (payload.granted ? 'Access Granted' : 'Access Denied'),
       };
       setRecentLogs((prev) => [newLog, ...prev].slice(0, 50));
     });
@@ -111,7 +111,7 @@ export default function DashboardPage() {
  President Olimp 2026 — General Dashboard
  </h1>
  <p className="text-sm text-slate-500 mt-1">
- Real-time monitoring, akkreditatsiya va kirish nazorati statistikasi
+ Real-time monitoring, accreditation, and access control statistics
  </p>
  </div>
  <div className="flex items-center gap-3">
@@ -122,14 +122,14 @@ export default function DashboardPage() {
  className="flex items-center gap-2 text-xs font-semibold"
  >
  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
- Yangilash
+ Refresh
  </Button>
  <Button
  size="sm"
  className="bg-blue-600 hover:bg-blue-700 text-white font-semibold flex items-center gap-2 text-xs shadow-sm"
  >
  <Download className="w-3.5 h-3.5" />
- PDF Hisobot Eksport
+ Export PDF Report
  </Button>
  </div>
  </div>
@@ -160,9 +160,9 @@ export default function DashboardPage() {
  <div className="flex items-center justify-between">
  <h2 className="text-lg font-bold font-heading text-slate-900 flex items-center gap-2">
  <MapPin className="w-5 h-5 text-blue-600" />
- Zonalardagi Joriy Bandlik
+ Live Zone Occupancy
  </h2>
- <span className="text-xs text-slate-400 font-mono">Avto-sinxronizatsiya</span>
+ <span className="text-xs text-slate-400 font-mono">Auto-sync</span>
  </div>
 
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -187,7 +187,7 @@ export default function DashboardPage() {
         <h4 className="font-bold text-sm text-slate-900 truncate" title={z.name}>{z.name}</h4>
       </div>
       <div className="mt-3 text-xs font-semibold text-slate-500">
-        Odamlar: <span className="text-slate-900 font-mono ml-1">{z.count} / {z.max}</span>
+        Occupancy: <span className="text-slate-900 font-mono ml-1">{z.count} / {z.max}</span>
       </div>
     </div>
     
@@ -219,7 +219,7 @@ export default function DashboardPage() {
   <CardHeader className="pt-0 px-4 pb-0 flex-shrink-0">
   <CardTitle className="text-base font-bold font-heading flex items-center gap-2 text-slate-900">
   <Utensils className="w-5 h-5 text-emerald-600" />
-  Bugungi Ovqatlanish
+  Today Meal Scans
   </CardTitle>
   </CardHeader>
   <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
@@ -229,15 +229,15 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-700 shrink-0">
-            FAOL (12:00–15:00)
+            ACTIVE (12:00–15:00)
           </span>
         </div>
         <h4 className="font-bold text-sm text-slate-900 flex items-center gap-1.5 truncate">
-          <Clock className="w-4 h-4 text-emerald-600" /> Tushlik
+          <Clock className="w-4 h-4 text-emerald-600" /> Lunch Scan
         </h4>
       </div>
       <div className="mt-3 text-xs font-semibold text-slate-500">
-        Berildi: <span className="text-slate-900 font-mono ml-1">2,180 / 2,450</span>
+        Served: <span className="text-slate-900 font-mono ml-1">2,180 / 2,450</span>
       </div>
     </div>
     
@@ -269,8 +269,8 @@ export default function DashboardPage() {
 
   <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between opacity-70">
     <div>
-      <h4 className="font-bold text-sm text-slate-700">Kechki ovqat</h4>
-      <p className="text-slate-500 text-[10px] mt-1">Boshlanishiga: 3 soat 8 daqiqa qoldi</p>
+      <h4 className="font-bold text-sm text-slate-700">Dinner Scans</h4>
+      <p className="text-slate-500 text-[10px] mt-1">Starts in: 3 hours 8 minutes</p>
     </div>
     <span className="text-[10px] font-mono text-slate-500 font-semibold bg-slate-200 px-2 py-1 rounded">18:00–21:00</span>
   </div>
@@ -284,7 +284,7 @@ export default function DashboardPage() {
     <CardHeader className="pb-3 border-b border-slate-100">
       <CardTitle className="text-base font-bold font-heading text-slate-900 flex items-center gap-2">
         <TrendingUp className="w-5 h-5 text-blue-600" />
-        Skanerlash Dinamikasi
+        Scanning Dynamics
       </CardTitle>
     </CardHeader>
     <CardContent className="p-5 h-[300px]">
@@ -315,22 +315,22 @@ export default function DashboardPage() {
  <CardHeader className="pb-3 border-b border-slate-100 flex flex-row items-center justify-between">
  <CardTitle className="text-base font-bold font-heading text-slate-900 flex items-center gap-2">
  <QrCode className="w-5 h-5 text-blue-600" />
- Oxirgi Skanerlash Tarixi
+ Recent Scanning History
  </CardTitle>
  <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
- <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" /> Jonli efir
+ <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" /> Live feed
  </span>
  </CardHeader>
  <CardContent className="p-0 overflow-x-auto">
  <table className="w-full text-xs text-left text-slate-600 ">
  <thead className="bg-slate-50 text-slate-700 font-semibold uppercase text-[11px] border-b border-slate-200 ">
  <tr>
- <th className="px-6 py-3">Vaqt</th>
- <th className="px-6 py-3">Ishtirokchi</th>
- <th className="px-6 py-3">Kategoriya</th>
- <th className="px-6 py-3">Zona / Nuqta</th>
- <th className="px-6 py-3">Natija</th>
- <th className="px-6 py-3">Sabab / Izoh</th>
+ <th className="px-6 py-3">Time</th>
+ <th className="px-6 py-3">Participant</th>
+ <th className="px-6 py-3">Category</th>
+ <th className="px-6 py-3">Zone / Point</th>
+ <th className="px-6 py-3">Result</th>
+ <th className="px-6 py-3">Reason / Note</th>
  </tr>
  </thead>
  <tbody className="divide-y divide-slate-100 ">
@@ -347,11 +347,11 @@ export default function DashboardPage() {
  <td className="px-6 py-3.5">
  {log.result === 'GRANTED' ? (
  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 ">
- <CheckCircle2 className="w-3 h-3 text-emerald-600" /> RUXSAT
+ <CheckCircle2 className="w-3 h-3 text-emerald-600" /> GRANTED
  </span>
  ) : (
  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-800 ">
- <ShieldAlert className="w-3 h-3 text-red-600" /> RAD ETILDI
+ <ShieldAlert className="w-3 h-3 text-red-600" /> DENIED
  </span>
  )}
  </td>

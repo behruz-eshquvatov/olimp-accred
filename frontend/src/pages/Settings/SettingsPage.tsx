@@ -34,15 +34,15 @@ export default function SettingsPage() {
  <div>
  <h1 className="text-2xl font-bold tracking-tight font-heading text-slate-900 flex items-center gap-2">
  <Settings className="w-6 h-6 text-blue-600" />
- Tizim Sozlamalari (System Settings)
+ System Settings
  </h1>
  <p className="text-sm text-slate-500 mt-1">
- RBAC huquqlari, ovqatlanish jadvallari, offline sinxronizatsiya va xavfsizlik konfiguratsiyasi
+ RBAC permissions, meal schedules, offline synchronization, and security configuration
  </p>
  </div>
  {saved && (
  <div className="px-3 py-1.5 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold flex items-center gap-1.5">
- <CheckCircle className="w-4 h-4 text-emerald-600" /> Sozlamalar saqlandi!
+ <CheckCircle className="w-4 h-4 text-emerald-600" /> Settings saved!
  </div>
  )}
  </div>
@@ -53,13 +53,13 @@ export default function SettingsPage() {
  <CardHeader className="border-b border-slate-100 ">
  <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
  <Globe className="w-5 h-5 text-blue-600" />
- Tadbir va Umumiylar
+ Event & General Settings
  </CardTitle>
  </CardHeader>
  <CardContent className="p-6 space-y-4">
  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
  <div>
- <Label htmlFor="eventName">Tadbir Nomi *</Label>
+ <Label htmlFor="eventName">Event Name *</Label>
  <Input
  id="eventName"
  value={eventName}
@@ -69,7 +69,7 @@ export default function SettingsPage() {
  />
  </div>
  <div>
- <Label htmlFor="syncInterval">Offline Auto-Sync Interval (daqiqa)</Label>
+ <Label htmlFor="syncInterval">Offline Auto-Sync Interval (minutes)</Label>
  <Input
  id="syncInterval"
  type="number"
@@ -87,15 +87,15 @@ export default function SettingsPage() {
  <CardHeader className="border-b border-slate-100 ">
  <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
  <Clock className="w-5 h-5 text-amber-600" />
- Ovqatlanish Nazorati (Meal Control Rules)
+ Meal Control Rules
  </CardTitle>
  </CardHeader>
  <CardContent className="p-6 space-y-4">
  <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200 ">
  <div>
- <h4 className="font-bold text-sm text-slate-900 ">Strict 1-Meal-Per-Day Rule (Qat'iy 1 marta cheklov)</h4>
+ <h4 className="font-bold text-sm text-slate-900 ">Strict 1-Meal-Per-Day Rule</h4>
  <p className="text-xs text-slate-500 mt-0.5">
- Bir ishtirokchi bir ovqat тури учун кунига фақат бир марта QR сканерлай олади. Иккинчи уринишда рад этилади.
+ A participant can only scan once per meal type per day. Duplicate scan attempts will be automatically denied.
  </p>
  </div>
  <input
@@ -108,15 +108,15 @@ export default function SettingsPage() {
 
  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
  <div className="p-3 border border-slate-200 rounded-lg space-y-2">
- <span className="font-bold text-xs text-blue-600">Nonushta (Breakfast)</span>
+ <span className="font-bold text-xs text-blue-600">Breakfast</span>
  <div className="text-xs text-slate-500 font-mono">07:00 – 10:00</div>
  </div>
  <div className="p-3 border border-slate-200 rounded-lg space-y-2">
- <span className="font-bold text-xs text-emerald-600">Tushlik (Lunch)</span>
+ <span className="font-bold text-xs text-emerald-600">Lunch</span>
  <div className="text-xs text-slate-500 font-mono">12:00 – 15:00</div>
  </div>
  <div className="p-3 border border-slate-200 rounded-lg space-y-2">
- <span className="font-bold text-xs text-violet-600">Kechki Ovqat (Dinner)</span>
+ <span className="font-bold text-xs text-violet-600">Dinner</span>
  <div className="text-xs text-slate-500 font-mono">18:00 – 21:00</div>
  </div>
  </div>
@@ -128,24 +128,24 @@ export default function SettingsPage() {
  <CardHeader className="border-b border-slate-100 ">
  <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
  <Shield className="w-5 h-5 text-emerald-600" />
- Xavfsizlik & QR Shifrlash
+ Security & QR Encryption
  </CardTitle>
  </CardHeader>
  <CardContent className="p-6 space-y-4">
  <div>
- <Label htmlFor="qrEnc">QR Kod Token Shifrlash Algoritmi</Label>
+ <Label htmlFor="qrEnc">QR Code Token Encryption Algorithm</Label>
  <select
  id="qrEnc"
  value={qrTokenEncryption}
  onChange={(e) => setQrTokenEncryption(e.target.value)}
  className="w-full h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm mt-1 focus:outline-none"
  >
- <option value="HMAC-SHA256">HMAC-SHA256 Signed Token (Tavsiya etiladi)</option>
+ <option value="HMAC-SHA256">HMAC-SHA256 Signed Token (Recommended)</option>
  <option value="AES-256">AES-256 Encrypted Payload</option>
  <option value="JWT">JWT Bearer Signed Signature</option>
  </select>
  <p className="text-xs text-slate-500 mt-1">
- QR kod tarkibida shaxsiy ochiq ma'lumotlar saqlanmaydi — faqat shifrlangan raqamli token.
+ No plaintext personal information is stored in the QR code — only an encrypted digital token.
  </p>
  </div>
  </CardContent>
@@ -154,7 +154,7 @@ export default function SettingsPage() {
  {/* Action Button */}
  <div className="flex justify-end pt-2">
  <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-bold h-11 px-8 rounded-lg flex items-center gap-2 shadow-md">
- <Save className="w-4 h-4" /> Sozlamalarni Saqlash
+ <Save className="w-4 h-4" /> Save Settings
  </Button>
  </div>
  </form>

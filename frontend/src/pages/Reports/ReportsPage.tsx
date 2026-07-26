@@ -31,7 +31,7 @@ export default function ReportsPage() {
       document.body.removeChild(link);
     } catch (err: any) {
       console.error(`Failed to download ${type}:`, err);
-      setError("Hisobot yuklab olishda xatolik yuz berdi. Iltimos qayta urinib ko'ring.");
+      setError("Error downloading report. Please try again.");
     } finally {
       if (type === 'access-logs') setDownloadingLogs(false);
       else setDownloadingMeals(false);
@@ -43,10 +43,10 @@ export default function ReportsPage() {
       <div className="border-b border-slate-200 pb-5">
         <h1 className="text-2xl font-bold tracking-tight font-heading text-slate-900 flex items-center gap-2">
           <FileText className="w-6 h-6 text-blue-600" />
-          Hisobotlar va Analitika
+          Reports & Analytics
         </h1>
         <p className="text-sm text-slate-500 mt-1">
-          Tizimdan barcha kirish/chiqish tarixi va ovqatlanish ma'lumotlarini Excel formatida yuklab olish.
+          Download all access logs and meal tracking data in Excel format.
         </p>
       </div>
 
@@ -65,22 +65,22 @@ export default function ReportsPage() {
               <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
                 <Table className="w-5 h-5" />
               </div>
-              Kirish va Chiqish (Access Logs)
+              Access & Exit Logs (Access Logs)
             </CardTitle>
             <CardDescription className="pt-2 text-sm text-slate-500">
-              Barcha hududlarga (zonalarga) qilingan harakatlar tarixi. Qaysi ishtirokchi qachon va qayerga o'tganligi haqida to'liq hisobot.
+              History of all movements across zones. Complete report on participant access and timestamps.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-5 flex flex-col gap-4">
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Hisobot tarkibi:</h4>
+              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Report contents:</h4>
               <ul className="text-sm text-slate-600 space-y-1 list-disc list-inside">
-                <li>Vaqti (Sana va Soat)</li>
-                <li>Ishtirokchi F.I.Sh</li>
-                <li>Kategoriya va Rol</li>
-                <li>Zona / Nuqta nomi</li>
-                <li>Natija (Ruxsat / Rad etilgan)</li>
-                <li>Sabab (Agar rad etilgan bo'lsa)</li>
+                <li>Time (Date and Hour)</li>
+                <li>Participant Full Name</li>
+                <li>Category and Role</li>
+                <li>Zone / Checkpoint Name</li>
+                <li>Result (Granted / Denied)</li>
+                <li>Reason (If denied)</li>
               </ul>
             </div>
             
@@ -94,7 +94,7 @@ export default function ReportsPage() {
               ) : (
                 <Download className="w-5 h-5" />
               )}
-              {downloadingLogs ? 'Yuklanmoqda...' : 'Excel faylni yuklab olish (.xlsx)'}
+              {downloadingLogs ? 'Downloading...' : 'Download Excel File (.xlsx)'}
             </Button>
           </CardContent>
         </Card>
@@ -106,21 +106,21 @@ export default function ReportsPage() {
               <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
                 <CalendarDays className="w-5 h-5" />
               </div>
-              Ovqatlanish Tarixi (Meal Logs)
+              Meal Tracking History (Meal Logs)
             </CardTitle>
             <CardDescription className="pt-2 text-sm text-slate-500">
-              Ovqatlanish punktlarida ro'yxatga olingan ishtirokchilar bo'yicha batafsil hisobot.
+              Detailed report of participant check-ins at dining locations.
             </CardDescription>
           </CardHeader>
           <CardContent className="p-5 flex flex-col gap-4">
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Hisobot tarkibi:</h4>
+              <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Report contents:</h4>
               <ul className="text-sm text-slate-600 space-y-1 list-disc list-inside">
-                <li>Olingan vaqti</li>
-                <li>Ishtirokchi F.I.Sh</li>
-                <li>Ovqat turi (Tushlik / Kechki)</li>
-                <li>Ovqatlanish punkti</li>
-                <li>Holati (Berildi / Rad etildi)</li>
+                <li>Time served</li>
+                <li>Participant Full Name</li>
+                <li>Meal Type (Lunch / Dinner)</li>
+                <li>Dining Location</li>
+                <li>Status (Served / Denied)</li>
               </ul>
             </div>
             
@@ -134,7 +134,7 @@ export default function ReportsPage() {
               ) : (
                 <Download className="w-5 h-5" />
               )}
-              {downloadingMeals ? 'Yuklanmoqda...' : 'Excel faylni yuklab olish (.xlsx)'}
+              {downloadingMeals ? 'Downloading...' : 'Download Excel File (.xlsx)'}
             </Button>
           </CardContent>
         </Card>

@@ -26,7 +26,7 @@ export interface Category {
 const initialCategories: Category[] = [
  {
  id: '1',
- name: 'Sportchi (Athlete)',
+ name: 'Athlete',
  code: 'ATHLETE',
  color: '#3B82F6', // Blue
  mealAccess: true,
@@ -34,7 +34,7 @@ const initialCategories: Category[] = [
  },
  {
  id: '2',
- name: 'Murabbiy (Coach)',
+ name: 'Coach',
  code: 'COACH',
  color: '#10B981', // Green
  mealAccess: true,
@@ -50,7 +50,7 @@ const initialCategories: Category[] = [
  },
  {
  id: '4',
- name: 'Jurnalist (Media)',
+ name: 'Media / Journalist',
  code: 'MEDIA',
  color: '#8B5CF6', // Purple
  mealAccess: false,
@@ -301,7 +301,7 @@ export default function CategoriesPage() {
  <Label htmlFor="catName">Category Name *</Label>
  <Input
  id="catName"
- placeholder="e.g. Sportchi / Athlete"
+ placeholder="e.g. Athlete / VIP"
  value={name}
  onChange={(e) => setName(e.target.value)}
  disabled={submitting}

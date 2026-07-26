@@ -65,12 +65,12 @@ const mockParticipants: Participant[] = [
  id: '2',
  fullName: 'Dilshod Raximov',
  categoryId: '2',
- category: { id: '2', name: 'Murabbiy (Coach)', code: 'COACH', color: '#10B981' },
+ category: { id: '2', name: 'Coach', code: 'COACH', color: '#10B981' },
  pinfl: '31508928390199',
  documentNum: 'AB9876543',
  phone: '+998935551122',
- sportType: 'Dzyudo',
- region: 'Samarqand v.',
+ sportType: 'Judo',
+ region: 'Samarkand region',
  status: 'ACTIVE',
  createdAt: '2026-07-23',
  },
@@ -78,10 +78,10 @@ const mockParticipants: Participant[] = [
  id: '3',
  fullName: 'Elena Kim',
  categoryId: '4',
- category: { id: '4', name: 'Jurnalist (Media)', code: 'MEDIA', color: '#8B5CF6' },
+ category: { id: '4', name: 'Media', code: 'MEDIA', color: '#8B5CF6' },
  documentNum: 'AC5544332',
  phone: '+998977778899',
- region: 'Toshkent sh.',
+ region: 'Tashkent city',
  status: 'ACTIVE',
  createdAt: '2026-07-23',
  },
@@ -247,7 +247,7 @@ export default function ParticipantsPage() {
  } catch (err: any) {
  setImportResult({
  success: false,
- error: err.response?.data?.message || err.message || 'Import operatsiyasida xatolik yuz berdi',
+ error: err.response?.data?.message || err.message || 'Error occurred during import operation',
  });
  } finally {
  setImporting(false);
@@ -269,7 +269,7 @@ export default function ParticipantsPage() {
       setTimeout(() => window.URL.revokeObjectURL(url), 2000);
     } catch (err) {
       console.error("Failed to generate PDF", err);
-      alert("PDF generatsiya qilishda xatolik yuz berdi");
+      alert("Error generating PDF");
     } finally {
       setIsPrinting(false);
     }
@@ -282,10 +282,10 @@ export default function ParticipantsPage() {
  <div>
  <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
  <Users className="w-7 h-7 text-blue-600" />
- Ishtirokchilar va Import
+ Participants & Excel Import
  </h1>
  <p className="text-sm text-slate-500 mt-1">
- Sportchilar, murabbiylar, volontyorlar ro'yxati va Excel importi.
+ List of athletes, coaches, volunteers, and Excel import.
  </p>
  </div>
  <div className="flex flex-wrap items-center gap-3">
@@ -302,7 +302,7 @@ export default function ParticipantsPage() {
  className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm flex items-center gap-2"
  >
  <Plus className="w-4 h-4" />
- Yangi Ishtirokchi
+ Add Participant
  </Button>
  </div>
  </div>
@@ -314,7 +314,7 @@ export default function ParticipantsPage() {
  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
  <Input
  type="text"
- placeholder="F.I.Sh, PINFL yoki Hujjat..."
+ placeholder="Name, PINFL or Document..."
  value={search}
  onChange={(e) => {
  setSearch(e.target.value);
@@ -334,7 +334,7 @@ export default function ParticipantsPage() {
  }}
  className="w-full h-9 rounded-md border border-slate-200 bg-white px-3 py-1 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
  >
- <option value="">Barcha Kategoriyalar</option>
+ <option value="">All Categories</option>
  {categories.map((c) => (
  <option key={c.id} value={c.id}>
  {c.name} ({c.code})
@@ -345,7 +345,7 @@ export default function ParticipantsPage() {
  </div>
 
  <div className="text-xs text-slate-500 ">
- Sahifa hajmi:{' '}
+ Page size:{' '}
  <select
  value={take}
  onChange={(e) => {
@@ -366,10 +366,10 @@ export default function ParticipantsPage() {
  <CardHeader className="py-4 bg-slate-50/50 border-b border-slate-200 ">
  <div className="flex items-center justify-between">
  <CardTitle className="text-base font-semibold text-slate-800 ">
- Ishtirokchilar Ro'yxati
+ Participants List
  </CardTitle>
  <span className="text-xs font-normal text-slate-500">
- Ko'rsatilmoqda: {participants.length} ta yozuv
+ Showing: {participants.length} records
  </span>
  </div>
  </CardHeader>
@@ -381,18 +381,18 @@ export default function ParticipantsPage() {
  ) : participants.length === 0 ? (
  <div className="text-center py-12 text-slate-500">
  <Users className="w-10 h-10 mx-auto text-slate-300 mb-2" />
- <p>Ishtirokchilar topilmadi</p>
+ <p>No participants found</p>
  </div>
  ) : (
  <table className="w-full text-sm text-left text-slate-600 ">
  <thead className="text-xs uppercase bg-slate-100 text-slate-700 font-semibold border-b border-slate-200 ">
  <tr>
- <th className="px-6 py-3.5">F.I.Sh</th>
- <th className="px-6 py-3.5">Kategoriya</th>
- <th className="px-6 py-3.5">PINFL / Hujjat №</th>
- <th className="px-6 py-3.5">Hudud / Sport</th>
- <th className="px-6 py-3.5">Holati</th>
- <th className="px-6 py-3.5 text-right">Sana</th>
+ <th className="px-6 py-3.5">Full Name</th>
+ <th className="px-6 py-3.5">Category</th>
+ <th className="px-6 py-3.5">PINFL / Doc №</th>
+ <th className="px-6 py-3.5">Region / Sport</th>
+ <th className="px-6 py-3.5">Status</th>
+ <th className="px-6 py-3.5 text-right">Date</th>
  </tr>
  </thead>
  <tbody className="divide-y divide-slate-200 ">
@@ -416,7 +416,7 @@ export default function ParticipantsPage() {
  {p.category.name} ({p.category.code})
  </span>
  ) : (
- <span className="text-xs text-slate-400">Belgilanmagan</span>
+ <span className="text-xs text-slate-400">Not assigned</span>
  )}
  </td>
  <td className="px-6 py-4 font-mono text-xs text-slate-600 ">
@@ -430,11 +430,11 @@ export default function ParticipantsPage() {
  <td className="px-6 py-4">
  {p.status === 'BLOCKED' ? (
  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-red-100 text-red-700 ">
- <ShieldAlert className="w-3 h-3" /> Bloklangan
+ <ShieldAlert className="w-3 h-3" /> Blocked
  </span>
  ) : (
  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-700 ">
- <UserCheck className="w-3 h-3" /> Faol
+ <UserCheck className="w-3 h-3" /> Active
  </span>
  )}
  </td>
@@ -448,7 +448,7 @@ export default function ParticipantsPage() {
  setSelectedParticipantForBadge(p);
  setIsBadgeModalOpen(true);
  }}
- title="Beldj Pechat Qilish / Predprosmotr"
+ title="Print Badge / Preview"
  >
  <QrCode className="w-3.5 h-3.5" /> Badge
  </Button>
@@ -466,7 +466,7 @@ export default function ParticipantsPage() {
  {/* Pagination Controls */}
  <div className="flex items-center justify-between border-t border-slate-200 pt-4 text-xs text-slate-500">
  <div>
- Sahifa <span className="font-semibold text-slate-900 ">{page}</span>
+ Page <span className="font-semibold text-slate-900 ">{page}</span>
  </div>
  <div className="flex items-center gap-2">
  <Button
@@ -476,7 +476,7 @@ export default function ParticipantsPage() {
  disabled={page === 1}
  className="flex items-center gap-1 text-xs"
  >
- <ChevronLeft className="w-4 h-4" /> Oldingi
+ <ChevronLeft className="w-4 h-4" /> Previous
  </Button>
  <Button
  variant="outline"
@@ -485,7 +485,7 @@ export default function ParticipantsPage() {
  disabled={!hasMore || participants.length < take}
  className="flex items-center gap-1 text-xs"
  >
- Keyingi <ChevronRight className="w-4 h-4" />
+ Next <ChevronRight className="w-4 h-4" />
  </Button>
  </div>
  </div>
@@ -497,7 +497,7 @@ export default function ParticipantsPage() {
  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
  <QrCode className="w-5 h-5 text-blue-600" />
- Badge Predprosmotr (100x140 mm)
+ Badge Preview (100x140 mm)
  </h3>
  <button
  onClick={() => setIsBadgeModalOpen(false)}
@@ -519,7 +519,7 @@ export default function ParticipantsPage() {
  {/* Header Banner */}
  <div className="bg-slate-900 text-white pt-6 pb-2 px-4 text-center z-10">
  <h4 className="text-xs font-black tracking-widest uppercase text-blue-400">PRESIDENT OLIMP 2026</h4>
- <p className="text-[10px] text-slate-300 font-medium">Akkreditatsiya Tizimi</p>
+ <p className="text-[10px] text-slate-300 font-medium">Accreditation System</p>
  </div>
 
  {/* Neon Category Banner (30mm) */}
@@ -529,13 +529,13 @@ export default function ParticipantsPage() {
  backgroundColor: selectedParticipantForBadge.category?.color || '#2563EB',
  }}
  >
- {selectedParticipantForBadge.category?.name || 'SPORTCHI'}
+ {selectedParticipantForBadge.category?.name || 'ATHLETE'}
  </div>
 
  {/* Participant Photo & Details */}
  <div className="flex-1 flex flex-col items-center justify-center p-3 text-center space-y-2">
  <div className="w-20 h-24 rounded-lg bg-slate-200 border-2 border-slate-300 flex items-center justify-center text-slate-400 font-bold text-xs shadow-inner">
- FOTO 3x4
+ PHOTO 3x4
  </div>
  <div>
  <h3 className="text-base font-extrabold text-slate-900 leading-tight">
@@ -571,7 +571,7 @@ export default function ParticipantsPage() {
  {/* Print Buttons */}
  <div className="flex justify-end gap-3 pt-3 border-t border-slate-100 ">
   <Button variant="outline" onClick={() => setIsBadgeModalOpen(false)} disabled={isPrinting}>
-  Yopish
+  Close
   </Button>
   <Button
   className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2"
@@ -579,7 +579,7 @@ export default function ParticipantsPage() {
   disabled={isPrinting}
   >
   {isPrinting ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>🛈</span>}
-  PDF Chop etish
+  Print PDF
   </Button>
  </div>
  </div>
@@ -593,7 +593,7 @@ export default function ParticipantsPage() {
  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
  <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
- Excel / CSV faylidan Import qilish
+ Import from Excel / CSV file
  </h3>
  <button
  onClick={() => setIsImportModalOpen(false)}
@@ -607,7 +607,7 @@ export default function ParticipantsPage() {
  <div className="p-3 bg-emerald-50 text-emerald-800 text-xs rounded-md border border-emerald-200 flex items-center gap-2">
  <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
  <span>
- Muvaffaqiyatli import qilindi: <strong>{importResult.count}</strong> ta ishtirokchi!
+ Successfully imported: <strong>{importResult.count}</strong> participants!
  </span>
  </div>
  )}
@@ -623,9 +623,9 @@ export default function ParticipantsPage() {
  <div className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-blue-500 transition-colors">
  <Upload className="w-10 h-10 mx-auto text-slate-400 mb-2" />
  <p className="text-sm font-medium text-slate-700 ">
- Excel (.xlsx, .xls) yoki CSV faylni tanlang
+ Select Excel (.xlsx, .xls) or CSV file
  </p>
- <p className="text-xs text-slate-400 mt-1">Ushbu ustunlar bo'lishi kerak: fullName, categoryId, pinfl, documentNum, phone, sportType, region</p>
+ <p className="text-xs text-slate-400 mt-1">Required columns: fullName, categoryId, pinfl, documentNum, phone, sportType, region</p>
 
  <input
  type="file"
@@ -638,7 +638,7 @@ export default function ParticipantsPage() {
  htmlFor="excelFileInput"
  className="mt-4 inline-flex items-center px-4 py-2 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg text-xs font-semibold cursor-pointer"
  >
- Fayl Tanlash
+ Select File
  </label>
  {selectedFile && (
  <p className="text-xs font-semibold text-blue-600 mt-2">
@@ -654,7 +654,7 @@ export default function ParticipantsPage() {
  onClick={() => setIsImportModalOpen(false)}
  disabled={importing}
  >
- Yopish
+ Close
  </Button>
  <Button
  type="submit"
@@ -662,7 +662,7 @@ export default function ParticipantsPage() {
  className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-2"
  >
  {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
- Import qilish
+ Import Data
  </Button>
  </div>
  </form>
@@ -675,7 +675,7 @@ export default function ParticipantsPage() {
  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
  <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
- <h3 className="text-lg font-bold text-slate-900 ">Yangi Ishtirokchi Qo'shish</h3>
+ <h3 className="text-lg font-bold text-slate-900 ">Add New Participant</h3>
  <button
  onClick={() => setIsAddModalOpen(false)}
  className="text-slate-400 hover:text-slate-600 :text-slate-200"
@@ -686,7 +686,7 @@ export default function ParticipantsPage() {
 
  <form onSubmit={handleCreateParticipant} className="space-y-3">
  <div>
- <Label htmlFor="pFullName">F.I.Sh *</Label>
+ <Label htmlFor="pFullName">Full Name *</Label>
  <Input
  id="pFullName"
  placeholder="e.g. Alisher Navoiy"
@@ -697,7 +697,7 @@ export default function ParticipantsPage() {
  </div>
 
  <div>
- <Label htmlFor="pCategory">Kategoriya *</Label>
+ <Label htmlFor="pCategory">Category *</Label>
  <select
  id="pCategory"
  value={categoryId}
@@ -718,13 +718,13 @@ export default function ParticipantsPage() {
  <Label htmlFor="pPinfl">PINFL</Label>
  <Input
  id="pPinfl"
- placeholder="14 ta raqam"
+ placeholder="14 digits"
  value={pinfl}
  onChange={(e) => setPinfl(e.target.value)}
  />
  </div>
  <div>
- <Label htmlFor="pDoc">Hujjat №</Label>
+ <Label htmlFor="pDoc">Document №</Label>
  <Input
  id="pDoc"
  placeholder="Passport / ID"
@@ -736,16 +736,16 @@ export default function ParticipantsPage() {
 
  <div className="grid grid-cols-2 gap-3">
  <div>
- <Label htmlFor="pRegion">Hudud</Label>
+ <Label htmlFor="pRegion">Region</Label>
  <Input
  id="pRegion"
- placeholder="e.g. Samarqand v."
+ placeholder="e.g. Samarkand"
  value={region}
  onChange={(e) => setRegion(e.target.value)}
  />
  </div>
  <div>
- <Label htmlFor="pSport">Sport Turi</Label>
+ <Label htmlFor="pSport">Sport Type</Label>
  <Input
  id="pSport"
  placeholder="e.g. Kurash"
@@ -756,7 +756,7 @@ export default function ParticipantsPage() {
  </div>
 
  <div>
- <Label htmlFor="pPhone">Telefon</Label>
+ <Label htmlFor="pPhone">Phone</Label>
  <Input
  id="pPhone"
  placeholder="+998 90 123 45 67"
@@ -772,10 +772,10 @@ export default function ParticipantsPage() {
  onClick={() => setIsAddModalOpen(false)}
  disabled={submitting}
  >
- Bekor qilish
+ Cancel
  </Button>
  <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white" disabled={submitting}>
- {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Saqlash'}
+ {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save'}
  </Button>
  </div>
  </form>

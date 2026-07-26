@@ -25,26 +25,26 @@ export default function ScannerWebPage() {
  if (statusType === 'GRANTED') {
  setScanStatus({
  type: 'GRANTED',
- title: 'KIRISH RUXSAT ETILDI',
- message: 'Ishtirokchi ma\'lumotlari tasdiqlandi',
+ title: 'ACCESS GRANTED',
+ message: 'Participant information verified',
  participant: 'Alimov Sherzod',
- category: 'SPORTCHI (ATHLETE)',
+ category: 'ATHLETE',
  });
  } else if (statusType === 'DENIED') {
  setScanStatus({
  type: 'DENIED',
- title: 'KIRISH RAD ETILDI',
- message: 'Ushbu zonaga ruxsat berilmagan yoki badge bloklangan',
+ title: 'ACCESS DENIED',
+ message: 'No access to this zone or badge is blocked',
  participant: 'Nazarov Rustam',
- category: 'VOLONTYOR',
+ category: 'VOLUNTEER',
  });
  } else {
  setScanStatus({
  type: 'WARNING',
- title: 'ALLAQACHON OLGAN',
- message: 'Ishtirokchi tushlikni bugun 12:30 da allaqachon olgan!',
+ title: 'ALREADY SERVED',
+ message: 'Participant already received lunch today at 12:30!',
  participant: 'Toshmatov Anvar',
- category: 'SPORTCHI (ATHLETE)',
+ category: 'ATHLETE',
  });
  }
  };
@@ -55,10 +55,10 @@ export default function ScannerWebPage() {
  <div className="border-b border-slate-200 pb-5">
  <h1 className="text-2xl font-bold tracking-tight font-heading text-slate-900 flex items-center gap-2">
  <QrCode className="w-6 h-6 text-blue-600" />
- Admin Web QR Scanner (Tekshiruv Simulyatori)
+ Admin Web QR Scanner (Verification Simulator)
  </h1>
  <p className="text-sm text-slate-500 mt-1">
- Operatorlar va qo'riqchilar uchun veb-сканер va QR-кодларни синовдан ўтказиш модули
+ Web scanner and QR code testing module for operators and security personnel
  </p>
  </div>
 
@@ -68,13 +68,13 @@ export default function ScannerWebPage() {
  <CardHeader className="border-b border-slate-100 ">
  <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
  <Zap className="w-5 h-5 text-blue-600" />
- Skanerlash Sozlamalari
+ Scanning Settings
  </CardTitle>
  </CardHeader>
  <CardContent className="p-6 space-y-4">
  <div>
  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
- Skanerlash Rejimi
+ Scanning Mode
  </label>
  <div className="grid grid-cols-2 gap-2 mt-1.5">
  <Button
@@ -83,7 +83,7 @@ export default function ScannerWebPage() {
  onClick={() => setScanType('ACCESS')}
  className={scanType === 'ACCESS' ? 'bg-blue-600 text-white' : ''}
  >
- Zona Kirishi
+ Zone Access
  </Button>
  <Button
  type="button"
@@ -91,14 +91,14 @@ export default function ScannerWebPage() {
  onClick={() => setScanType('MEAL')}
  className={scanType === 'MEAL' ? 'bg-emerald-600 text-white' : ''}
  >
- Ovqatlanish Punkt
+ Meal Checkpoint
  </Button>
  </div>
  </div>
 
  <div>
  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
- Joriy Tanlangan Zona / Punkt
+ Currently Selected Zone / Point
  </label>
  <select
  value={selectedZone}
@@ -114,31 +114,31 @@ export default function ScannerWebPage() {
 
  <div className="pt-2">
  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
- Qo'lda QR-Token / UUID kiritish
+ Manual QR-Token / UUID Entry
  </label>
  <div className="flex gap-2 mt-1.5">
  <Input
- placeholder="QR Token yoki UUID paste qiling..."
+ placeholder="Paste QR Token or UUID..."
  value={manualQr}
  onChange={(e) => setManualQr(e.target.value)}
  className="font-mono text-xs"
  />
- <Button className="bg-blue-600 hover:bg-blue-700 text-white">Skan</Button>
+ <Button className="bg-blue-600 hover:bg-blue-700 text-white">Scan</Button>
  </div>
  </div>
 
  {/* Test buttons for instant preview */}
  <div className="pt-4 border-t border-slate-100 space-y-2">
- <span className="text-[11px] font-bold text-slate-400 uppercase">Test Simulyatsiya Tugmalari:</span>
+ <span className="text-[11px] font-bold text-slate-400 uppercase">Test Simulation Buttons:</span>
  <div className="grid grid-cols-3 gap-2">
  <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs flex items-center gap-1.5" onClick={() => handleTestScan('GRANTED')}>
- <CheckCircle2 className="w-4 h-4" /> Ruxsat
+ <CheckCircle2 className="w-4 h-4" /> Grant
  </Button>
  <Button size="sm" className="bg-red-600 hover:bg-red-700 text-white text-xs flex items-center gap-1.5" onClick={() => handleTestScan('DENIED')}>
- <ShieldAlert className="w-4 h-4" /> Rad
+ <ShieldAlert className="w-4 h-4" /> Deny
  </Button>
  <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white text-xs flex items-center gap-1.5" onClick={() => handleTestScan('WARNING')}>
- <AlertTriangle className="w-4 h-4" /> Qayta
+ <AlertTriangle className="w-4 h-4" /> Warn
  </Button>
  </div>
  </div>
@@ -223,9 +223,9 @@ export default function ScannerWebPage() {
     <QrCode className="w-10 h-10" />
   </div>
   <div className="text-center">
-    <h3 className="text-lg font-bold text-slate-700">Skanerlash Kutilmoqda</h3>
+    <h3 className="text-lg font-bold text-slate-700">Waiting for Scan</h3>
     <p className="text-sm text-slate-500 mt-1 max-w-xs">
-    QR kodni skanerlang yoki chap tomondagi test tugmalarini bosing
+    Scan a QR code or click the test simulation buttons on the left
     </p>
   </div>
   </div>

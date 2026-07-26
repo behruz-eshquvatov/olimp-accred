@@ -84,7 +84,7 @@ export default function DashboardLayout() {
  onClick={handleLogout}
  >
  <LogOut className="mr-2 h-4 w-4" />
- Chiqish
+ Logout
  </button>
  </div>
  </div>
