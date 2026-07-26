@@ -192,26 +192,74 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Top 4 Key Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {statsData.map((item, idx) => (
-          <Card
-            key={idx}
-            className="border border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-lg hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 h-full"
-          >
-            <CardContent className="p-3.5 h-full flex flex-col">
-              <div className="flex items-center gap-2.5 mb-3">
-                <div className={`p-2 rounded-lg text-white shadow-sm flex-shrink-0 ${item.bg}`}>
-                  <item.icon className="w-4 h-4" />
+      {/* Top Section: 4 Key Metrics & Scanning Dynamics Chart Side-by-Side */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: 4 Key Numbers in a 2x2 Grid */}
+        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {statsData.map((item, idx) => (
+            <Card
+              key={idx}
+              className="border border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-lg hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 flex flex-col justify-between"
+            >
+              <CardContent className="p-4 flex flex-col justify-between h-full">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className={`p-2 rounded-lg text-white shadow-sm flex-shrink-0 ${item.bg}`}>
+                    <item.icon className="w-4 h-4" />
+                  </div>
+                  <p className="text-xs font-semibold text-slate-600 leading-tight">{item.title}</p>
                 </div>
-                <p className="text-xs font-semibold text-slate-600 leading-tight line-clamp-2">{item.title}</p>
-              </div>
-              <div className="border-t border-slate-100 pt-2 mt-auto">
-                <h3 className="text-2xl font-black font-heading text-slate-900">{item.value}</h3>
-              </div>
+                <div className="border-t border-slate-100 pt-2.5 mt-auto">
+                  <h3 className="text-2xl font-black font-heading text-slate-900">{item.value}</h3>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* Right: Scanning Dynamics Chart */}
+        <div className="lg:col-span-7 flex flex-col">
+          <Card className="border border-slate-200 shadow-sm bg-white text-slate-900 h-full flex flex-col">
+            <CardHeader className="pb-2 pt-4 px-5 border-b border-slate-100 flex-shrink-0">
+              <CardTitle className="text-base font-bold font-heading text-slate-900 flex items-center gap-2">
+                <TrendingUp className="w-5 h-5 text-blue-600" />
+                Scanning Dynamics
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 flex-1 min-h-[220px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorScans" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#2563EB" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <XAxis dataKey="time" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#fff',
+                      borderRadius: '8px',
+                      border: '1px solid #E2E8F0',
+                      boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+                    }}
+                    itemStyle={{ color: '#0F172A', fontWeight: 'bold' }}
+                    cursor={{ stroke: '#94A3B8', strokeWidth: 1, strokeDasharray: '3 3' }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="scans"
+                    stroke="#2563EB"
+                    strokeWidth={3}
+                    fillOpacity={1}
+                    fill="url(#colorScans)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
             </CardContent>
           </Card>
-        ))}
+        </div>
       </div>
 
       {/* Live Zone Occupancy Widgets & Meal Status */}
@@ -363,49 +411,6 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Scanning Dynamics (Scans Chart) */}
-      <Card className="border border-slate-200 shadow-sm mb-6 bg-white text-slate-900">
-        <CardHeader className="pb-3 border-b border-slate-100">
-          <CardTitle className="text-base font-bold font-heading text-slate-900 flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-blue-600" />
-            Scanning Dynamics
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-5 h-[300px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="colorScans" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#2563EB" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#2563EB" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-              <XAxis dataKey="time" stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} axisLine={false} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#fff',
-                  borderRadius: '8px',
-                  border: '1px solid #E2E8F0',
-                  boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-                }}
-                itemStyle={{ color: '#0F172A', fontWeight: 'bold' }}
-                cursor={{ stroke: '#94A3B8', strokeWidth: 1, strokeDasharray: '3 3' }}
-              />
-              <Area
-                type="monotone"
-                dataKey="scans"
-                stroke="#2563EB"
-                strokeWidth={3}
-                fillOpacity={1}
-                fill="url(#colorScans)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
 
       {/* Live Access Scan Stream Table */}
       <Card className="border border-slate-200 shadow-sm">
