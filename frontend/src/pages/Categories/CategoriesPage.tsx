@@ -23,45 +23,8 @@ export interface Category {
  zones?: any[];
 }
 
-const initialCategories: Category[] = [
- {
- id: '1',
- name: 'Athlete',
- code: 'ATHLETE',
- color: '#3B82F6', // Blue
- mealAccess: true,
- allowedZones: ['MPC', 'ARENA-A', 'REST'],
- },
- {
- id: '2',
- name: 'Coach',
- code: 'COACH',
- color: '#10B981', // Green
- mealAccess: true,
- allowedZones: ['MPC', 'ARENA-A', 'REST', 'VIP'],
- },
- {
- id: '3',
- name: 'VIP Guest',
- code: 'VIP',
- color: '#F59E0B', // Amber
- mealAccess: true,
- allowedZones: ['VIP', 'MPC', 'REST'],
- },
- {
- id: '4',
- name: 'Media / Journalist',
- code: 'MEDIA',
- color: '#8B5CF6', // Purple
- mealAccess: false,
- allowedZones: ['MPC'],
- },
-];
-
-// availableZoneOptions is replaced by dynamic fetch
-
 export default function CategoriesPage() {
- const [categories, setCategories] = useState<Category[]>(initialCategories);
+ const [categories, setCategories] = useState<Category[]>([]);
  const [loading, setLoading] = useState(false);
  const [searchQuery, setSearchQuery] = useState('');
  const [isModalOpen, setIsModalOpen] = useState(false);
@@ -100,7 +63,8 @@ export default function CategoriesPage() {
  setCategories(response.data.data);
  }
  } catch (err) {
- console.log('Using default mock categories list');
+ console.error('Failed to fetch categories from database:', err);
+ setCategories([]);
  } finally {
  setLoading(false);
  }
@@ -224,6 +188,11 @@ export default function CategoriesPage() {
  {loading ? (
  <div className="flex justify-center py-12">
  <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+ </div>
+ ) : filteredCategories.length === 0 ? (
+ <div className="text-center py-12 text-slate-500 bg-white/50 rounded-xl border border-slate-200">
+ <p className="font-semibold">No badge categories found in database</p>
+ <p className="text-xs text-slate-400 mt-1">Create a category using the button above.</p>
  </div>
  ) : (
  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

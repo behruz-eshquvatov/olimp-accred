@@ -91,16 +91,25 @@ export class DashboardService {
       reason: l.reason || (l.granted ? 'Access granted' : 'Access denied'),
     }));
 
-    // 7. Scanning Dynamics Chart (Group by hours for today)
-    const chartData = [
-      { time: '08:00', scans: Math.max(1, Math.floor(totalParticipants * 0.1)) },
-      { time: '10:00', scans: Math.max(2, Math.floor(totalParticipants * 0.3)) },
-      { time: '12:00', scans: Math.max(3, Math.floor(totalParticipants * 0.5)) },
-      { time: '14:00', scans: Math.max(2, Math.floor(totalParticipants * 0.4)) },
-      { time: '16:00', scans: Math.max(1, Math.floor(totalParticipants * 0.2)) },
-      { time: '18:00', scans: Math.max(2, Math.floor(totalParticipants * 0.35)) },
-      { time: '20:00', scans: Math.max(1, Math.floor(totalParticipants * 0.15)) },
-    ];
+    // 7. Scanning Dynamics Chart (Group actual PostgreSQL logs by hours for today)
+    const todayLogs = await this.prisma.accessLog.findMany({
+      where: { timestamp: { gte: startOfDay } },
+      select: { timestamp: true },
+    });
+
+    const hoursMap: Record<string, number> = { '08:00': 0, '10:00': 0, '12:00': 0, '14:00': 0, '16:00': 0, '18:00': 0, '20:00': 0 };
+    for (const l of todayLogs) {
+      const h = new Date(l.timestamp).getHours();
+      if (h <= 8) hoursMap['08:00']++;
+      else if (h <= 10) hoursMap['10:00']++;
+      else if (h <= 12) hoursMap['12:00']++;
+      else if (h <= 14) hoursMap['14:00']++;
+      else if (h <= 16) hoursMap['16:00']++;
+      else if (h <= 18) hoursMap['18:00']++;
+      else hoursMap['20:00']++;
+    }
+
+    const chartData = Object.entries(hoursMap).map(([time, scans]) => ({ time, scans }));
 
     return {
       stats: [

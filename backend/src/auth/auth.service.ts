@@ -39,4 +39,19 @@ export class AuthService {
       user: { id: user.id, username: user.username, role: user.role.name }
     };
   }
+
+  async getUsers() {
+    const users = await this.prisma.user.findMany({
+      include: { role: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    return users.map(u => ({
+      id: u.id,
+      username: u.username,
+      fullName: u.fullName,
+      role: u.role?.name || 'OPERATOR',
+      status: 'ACTIVE',
+      lastLogin: u.updatedAt ? new Date(u.updatedAt).toLocaleString() : undefined,
+    }));
+  }
 }

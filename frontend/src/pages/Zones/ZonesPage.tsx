@@ -24,47 +24,8 @@ export interface Zone {
  createdAt?: string;
 }
 
-const initialZones: Zone[] = [
- {
- id: '1',
- name: 'Main Press Center',
- code: 'MPC',
- description: 'Press conference & media workspace area',
- requiresCheckInOut: true,
- active: true,
- createdAt: '2026-07-20',
- },
- {
- id: '2',
- name: 'VIP Lounge',
- code: 'VIP',
- description: 'Delegation leaders and VIP guest area',
- requiresCheckInOut: true,
- active: true,
- createdAt: '2026-07-21',
- },
- {
- id: '3',
- name: 'Main Dining Hall',
- code: 'REST',
- description: 'Central athlete & staff dining facility',
- requiresCheckInOut: false,
- active: true,
- createdAt: '2026-07-21',
- },
- {
- id: '4',
- name: 'Competition Arena A',
- code: 'ARENA-A',
- description: 'Primary indoor sports field',
- requiresCheckInOut: true,
- active: true,
- createdAt: '2026-07-22',
- },
-];
-
 export default function ZonesPage() {
- const [zones, setZones] = useState<Zone[]>(initialZones);
+ const [zones, setZones] = useState<Zone[]>([]);
  const [loading, setLoading] = useState(false);
  const [searchQuery, setSearchQuery] = useState('');
  const [isModalOpen, setIsModalOpen] = useState(false);
@@ -103,7 +64,8 @@ export default function ZonesPage() {
  setZones(response.data.data);
  }
  } catch (err) {
- console.log('Using default mock zones list');
+ console.error('Failed to fetch zones from database:', err);
+ setZones([]);
  } finally {
  setLoading(false);
  }

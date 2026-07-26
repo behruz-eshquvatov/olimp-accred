@@ -126,5 +126,26 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
   }
+  button, [role="button"], input[type="submit"], input[type="reset"], input[type="button"], a {
+    cursor: pointer;
+  }
+  button:disabled, [role="button"][aria-disabled="true"], input:disabled {
+    cursor: not-allowed;
+  }
 }
 
+/* Hide scrollbars for Chrome, Safari and Opera */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+/* Hide scrollbars for IE, Edge and Firefox */
+.no-scrollbar {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+/* Smooth gradient fade mask for horizontal sliders */
+.slider-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 16px, black calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, black 16px, black calc(100% - 28px), transparent 100%);
+}

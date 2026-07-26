@@ -15,57 +15,43 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import api from '../../api/api';
+import { getCategoryBadgeStyle } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-const defaultChartData = [
-  { time: '08:00', scans: 1 },
-  { time: '10:00', scans: 4 },
-  { time: '12:00', scans: 7 },
-  { time: '14:00', scans: 5 },
-  { time: '16:00', scans: 3 },
-  { time: '18:00', scans: 4 },
-  { time: '20:00', scans: 2 },
-];
-
 export default function DashboardPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Initialize with real PostgreSQL seeded baseline values
+  // Initialize with '--' until real PostgreSQL data loads
   const [statsData, setStatsData] = useState([
     {
       title: 'Total Participants',
-      value: '15',
+      value: '--',
       icon: Users,
       bg: 'bg-gradient-to-br from-blue-400 to-blue-600',
     },
     {
       title: 'Active Badges',
-      value: '15',
+      value: '--',
       icon: ShieldCheck,
       bg: 'bg-gradient-to-br from-emerald-400 to-emerald-600',
     },
     {
       title: 'People in Zones (Live)',
-      value: '8',
+      value: '--',
       icon: MapPin,
       bg: 'bg-gradient-to-br from-amber-400 to-amber-600',
     },
     {
       title: 'Today Meal Scans (Lunch)',
-      value: '6',
+      value: '--',
       icon: Utensils,
       bg: 'bg-gradient-to-br from-violet-400 to-violet-600',
     },
   ]);
 
-  const [zones, setZones] = useState([
-    { name: 'Main Gate Entry 01', code: 'GATE-01', count: 5, max: 1000, status: 'NORMAL', color: 'border-l-amber-500' },
-    { name: 'VIP Lounge', code: 'VIP-01', count: 3, max: 200, status: 'NORMAL', color: 'border-l-violet-500' },
-    { name: 'Main Press Center', code: 'MPC', count: 1, max: 400, status: 'NORMAL', color: 'border-l-emerald-500' },
-    { name: 'Competition Arena A', code: 'ARENA-A', count: 2, max: 1500, status: 'NORMAL', color: 'border-l-blue-500' },
-  ]);
+  const [zones, setZones] = useState<any[]>([]);
 
   const zonesScrollRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -139,15 +125,9 @@ export default function DashboardPage() {
     }
   };
 
-  const [recentLogs, setRecentLogs] = useState([
-    { id: '1', time: '14:52:10', name: 'Arthur Pendelton', category: 'ATHLETE', zone: 'Main Gate Entry 01', result: 'GRANTED', reason: 'Access granted' },
-    { id: '2', time: '14:51:45', name: 'Elena Rostova', category: 'ATHLETE', zone: 'Main Gate Entry 01', result: 'GRANTED', reason: 'Access granted' },
-    { id: '3', time: '14:50:02', name: 'Marcus Vance', category: 'VIP GUEST', zone: 'VIP Lounge', result: 'GRANTED', reason: 'Access granted' },
-    { id: '4', time: '14:48:30', name: 'Sophia Martinez', category: 'VOLUNTEER', zone: 'VIP Lounge', result: 'DENIED', reason: 'Unauthorized zone access' },
-    { id: '5', time: '14:45:12', name: 'Liam O\'Connor', category: 'ATHLETE', zone: 'Competition Arena A', result: 'GRANTED', reason: 'Access granted' },
-  ]);
+  const [recentLogs, setRecentLogs] = useState<any[]>([]);
 
-  const [chartData, setChartData] = useState(defaultChartData);
+  const [chartData, setChartData] = useState<any[]>([]);
 
   const fetchDashboardStats = async () => {
     try {
@@ -158,42 +138,42 @@ export default function DashboardPage() {
           setStatsData([
             {
               title: 'Total Participants',
-              value: data.stats[0]?.value || '0',
+              value: data.stats[0]?.value ?? '--',
               icon: Users,
               bg: 'bg-gradient-to-br from-blue-400 to-blue-600',
             },
             {
               title: 'Active Badges',
-              value: data.stats[1]?.value || '0',
+              value: data.stats[1]?.value ?? '--',
               icon: ShieldCheck,
               bg: 'bg-gradient-to-br from-emerald-400 to-emerald-600',
             },
             {
               title: 'People in Zones (Live)',
-              value: data.stats[2]?.value || '0',
+              value: data.stats[2]?.value ?? '--',
               icon: MapPin,
               bg: 'bg-gradient-to-br from-amber-400 to-amber-600',
             },
             {
               title: 'Today Meal Scans (Lunch)',
-              value: data.stats[3]?.value || '0',
+              value: data.stats[3]?.value ?? '--',
               icon: Utensils,
               bg: 'bg-gradient-to-br from-violet-400 to-violet-600',
             },
           ]);
         }
-        if (data.zones && Array.isArray(data.zones) && data.zones.length > 0) {
+        if (data.zones && Array.isArray(data.zones)) {
           setZones(data.zones);
         }
-        if (data.recentLogs && Array.isArray(data.recentLogs) && data.recentLogs.length > 0) {
+        if (data.recentLogs && Array.isArray(data.recentLogs)) {
           setRecentLogs(data.recentLogs);
         }
-        if (data.chartData && Array.isArray(data.chartData) && data.chartData.length > 0) {
+        if (data.chartData && Array.isArray(data.chartData)) {
           setChartData(data.chartData);
         }
       }
     } catch (err) {
-      console.log('Using database fallback baseline statistics');
+      console.error('Failed to fetch dashboard stats from database:', err);
     }
   };
 
@@ -229,9 +209,9 @@ export default function DashboardPage() {
     };
   }, []);
 
-  const totalParticipantsNum = parseInt(statsData[0].value.replace(/,/g, ''), 10) || 15;
-  const mealScansNum = parseInt(statsData[3].value.replace(/,/g, ''), 10) || 6;
-  const mealPercent = Math.min(100, Math.round((mealScansNum / Math.max(1, totalParticipantsNum)) * 100));
+  const totalParticipantsNum = parseInt(statsData[0]?.value?.replace(/,/g, '') || '0', 10) || 0;
+  const mealScansNum = parseInt(statsData[3]?.value?.replace(/,/g, '') || '0', 10) || 0;
+  const mealPercent = totalParticipantsNum > 0 ? Math.min(100, Math.round((mealScansNum / totalParticipantsNum) * 100)) : 0;
 
   return (
     <div className="space-y-6 text-slate-900">
@@ -357,41 +337,53 @@ export default function DashboardPage() {
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUpOrLeave}
               onMouseLeave={handleMouseUpOrLeave}
-              className={`w-full flex gap-3 overflow-x-auto no-scrollbar py-1 px-0.5 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'
+              className={`w-full flex gap-3 overflow-x-auto no-scrollbar [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] py-1 px-0.5 select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'
                 }`}
               style={{ scrollBehavior: isDragging ? 'auto' : 'smooth' }}
             >
-              {zones.map((z, idx) => {
-                const percent = Math.min(100, Math.round((z.count / Math.max(1, z.max)) * 100));
-                const radius = 22;
-                const circumference = 2 * Math.PI * radius;
-                const strokeDashoffset = circumference - (percent / 100) * circumference;
+              {zones.length === 0 ? (
+                <div className="w-full py-6 px-4 bg-white/70 backdrop-blur-sm rounded-xl border border-slate-200 text-center text-slate-400 text-xs font-mono">
+                  No active zone occupancy recorded in database yet (-- / --)
+                </div>
+              ) : (
+                zones.map((z, idx) => {
+                  const percent = Math.min(100, Math.round((z.count / Math.max(1, z.max)) * 100));
+                  const radius = 22;
+                  const circumference = 2 * Math.PI * radius;
+                  const strokeDashoffset = circumference - (percent / 100) * circumference;
 
-                let strokeColor = '#10B981'; // Green for normal
-                if (percent >= 90) strokeColor = '#EF4444'; // Red for very busy
-                else if (percent >= 75) strokeColor = '#F97316'; // Orange for busy
+                  let strokeColor = '#10B981'; // Green for normal
+                  if (percent >= 90) strokeColor = '#EF4444'; // Red for very busy
+                  else if (percent >= 75) strokeColor = '#F97316'; // Orange for busy
 
                 return (
                   <Card
                     key={`${z.code}-${idx}`}
-                    className={`min-w-[260px] sm:min-w-[280px] max-w-[310px] flex-1 shrink-0 border-l-4 ${z.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300`}
+                    className={`min-w-[260px] sm:min-w-[280px] max-w-[310px] h-[118px] flex-1 shrink-0 border-l-4 ${z.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300`}
                   >
-                    <CardContent className="p-3 flex items-center justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-col gap-0.5">
+                    <CardContent className="p-3 flex items-center justify-between gap-3 h-full">
+                      <div className="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
+                        <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] font-mono font-bold text-slate-400 truncate">{z.code}</span>
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-slate-100 text-slate-600 shrink-0">
+                              {z.code}
+                            </span>
                           </div>
                           <h4 className="font-bold text-xs text-slate-900 truncate" title={z.name}>
                             {z.name}
                           </h4>
                         </div>
-                        <div className="mt-2 text-[11px] font-semibold text-slate-500">
-                          Occupancy: <span className="text-slate-900 font-mono ml-1">{z.count} / {z.max}</span>
+                        <div>
+                          <div className="text-[11px] font-semibold text-slate-500">
+                            Occupancy: <span className="text-slate-900 font-mono ml-0.5">{z.count} / {z.max}</span>
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                            {100 - percent}% available
+                          </div>
                         </div>
                       </div>
 
-                      <div className="relative w-12 h-12 flex-shrink-0 flex items-center justify-center">
+                      <div className="relative w-12 h-12 flex-shrink-0 flex items-center justify-center self-center">
                         <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
                           <circle
                             cx="28"
@@ -420,7 +412,8 @@ export default function DashboardPage() {
                     </CardContent>
                   </Card>
                 );
-              })}
+              })
+              )}
             </div>
 
             {/* Single Right Arrow for smooth slide */}
@@ -457,7 +450,7 @@ export default function DashboardPage() {
               onMouseMove={handleMealsMouseMove}
               onMouseUp={handleMealsMouseUpOrLeave}
               onMouseLeave={handleMealsMouseUpOrLeave}
-              className={`w-full flex gap-3 overflow-x-auto no-scrollbar py-1 px-0.5 select-none ${isMealsDragging ? 'cursor-grabbing' : 'cursor-grab'
+              className={`w-full flex gap-3 overflow-x-auto no-scrollbar [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] py-1 px-0.5 select-none ${isMealsDragging ? 'cursor-grabbing' : 'cursor-grab'
                 }`}
               style={{ scrollBehavior: isMealsDragging ? 'auto' : 'smooth' }}
             >
@@ -491,9 +484,9 @@ export default function DashboardPage() {
                   time: '07:00–10:00',
                   status: 'COMPLETED',
                   badgeBg: 'bg-slate-100 text-slate-600',
-                  served: Math.min(totalParticipantsNum, Math.round(totalParticipantsNum * 0.9)),
+                  served: 0,
                   total: totalParticipantsNum,
-                  percent: 90,
+                  percent: 0,
                   color: 'border-l-blue-500',
                   strokeColor: '#3B82F6',
                   timeLabel: 'Finished today',
@@ -506,27 +499,29 @@ export default function DashboardPage() {
                 return (
                   <Card
                     key={idx}
-                    className={`min-w-[240px] sm:min-w-[260px] max-w-[290px] flex-1 shrink-0 border-l-4 ${m.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300`}
+                    className={`min-w-[260px] sm:min-w-[280px] max-w-[310px] h-[118px] flex-1 shrink-0 border-l-4 ${m.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300`}
                   >
-                    <CardContent className="p-3 flex items-center justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-col gap-0.5">
+                    <CardContent className="p-3 flex items-center justify-between gap-3 h-full">
+                      <div className="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
+                        <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1.5">
                             <span className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${m.badgeBg} shrink-0`}>
                               {m.status} ({m.time})
                             </span>
                           </div>
-                          <h4 className="font-bold text-xs text-slate-900 flex items-center gap-1 truncate mt-0.5">
-                            <Clock className="w-3.5 h-3.5 text-slate-500" /> {m.name}
+                          <h4 className="font-bold text-xs text-slate-900 flex items-center gap-1 truncate">
+                            <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" /> {m.name}
                           </h4>
                         </div>
-                        <div className="mt-2 text-[11px] font-semibold text-slate-500 flex items-center justify-between">
-                          <span>Served: <span className="text-slate-900 font-mono ml-0.5">{m.served} / {m.total}</span></span>
+                        <div>
+                          <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-between">
+                            <span>Served: <span className="text-slate-900 font-mono ml-0.5">{m.served} / {m.total}</span></span>
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-0.5 font-mono">{m.timeLabel}</div>
                         </div>
-                        <div className="text-[10px] text-slate-400 mt-0.5 font-mono">{m.timeLabel}</div>
                       </div>
 
-                      <div className="relative w-12 h-12 flex-shrink-0 flex items-center justify-center">
+                      <div className="relative w-12 h-12 flex-shrink-0 flex items-center justify-center self-center">
                         <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
                           <circle
                             cx="28"
@@ -581,7 +576,7 @@ export default function DashboardPage() {
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" /> Live feed
           </span>
         </CardHeader>
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="p-0 overflow-x-auto no-scrollbar [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           <table className="w-full text-xs text-left text-slate-600">
             <thead className="bg-slate-50 text-slate-700 font-semibold uppercase text-[11px] border-b border-slate-200">
               <tr>
@@ -594,30 +589,43 @@ export default function DashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {recentLogs.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="px-6 py-3.5 font-mono text-slate-500">{log.time}</td>
-                  <td className="px-6 py-3.5 font-bold text-slate-900">{log.name}</td>
-                  <td className="px-6 py-3.5">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-blue-100 text-blue-800">
-                      {log.category}
-                    </span>
+              {recentLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-400 font-mono text-xs">
+                    No real-time scan logs recorded in database yet (-- / --)
                   </td>
-                  <td className="px-6 py-3.5 font-medium text-slate-800">{log.zone}</td>
-                  <td className="px-6 py-3.5">
-                    {log.result === 'GRANTED' ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                        <CheckCircle2 className="w-3 h-3 text-emerald-600" /> GRANTED
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-800">
-                        <ShieldAlert className="w-3 h-3 text-red-600" /> DENIED
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-6 py-3.5 text-slate-500">{log.reason}</td>
                 </tr>
-              ))}
+              ) : (
+                recentLogs.map((log) => (
+                  <tr key={log.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-3.5 font-mono text-slate-500">{log.time}</td>
+                    <td className="px-6 py-3.5 font-bold text-slate-900">{log.name}</td>
+                    <td className="px-6 py-3.5">
+                      {(() => {
+                        const badge = getCategoryBadgeStyle(log.category);
+                        return (
+                          <span className={badge.className}>
+                            {badge.label}
+                          </span>
+                        );
+                      })()}
+                    </td>
+                    <td className="px-6 py-3.5 font-medium text-slate-800">{log.zone}</td>
+                    <td className="px-6 py-3.5">
+                      {log.result === 'GRANTED' ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" /> GRANTED
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-800">
+                          <ShieldAlert className="w-3 h-3 text-red-600" /> DENIED
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-6 py-3.5 text-slate-500">{log.reason}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </CardContent>

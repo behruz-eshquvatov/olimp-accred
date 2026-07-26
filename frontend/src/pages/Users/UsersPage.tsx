@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { Users, UserPlus, CheckCircle, Search } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Users, UserPlus, CheckCircle, Search, Loader2 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Card, CardContent } from '../../components/ui/card';
+import api from '../../api/api';
 
 export interface SystemUser {
   id: string;
@@ -14,46 +15,34 @@ export interface SystemUser {
   lastLogin?: string;
 }
 
-const mockUsers: SystemUser[] = [
-  {
-    id: '1',
-    username: 'admin',
-    fullName: 'Super Admin User',
-    role: 'SUPER_ADMIN',
-    status: 'ACTIVE',
-    lastLogin: '2026-07-24 14:30',
-  },
-  {
-    id: '2',
-    username: 'operator1',
-    fullName: "Javohir Roziyev (Accreditation Operator)",
-    role: 'OPERATOR',
-    status: 'ACTIVE',
-    lastLogin: '2026-07-24 12:15',
-  },
-  {
-    id: '3',
-    username: 'guard_vip',
-    fullName: "Sardor Sobirov (Security Guard / Inspector)",
-    role: 'SCANNER_GUARD',
-    assignedZones: ['VIP & Presidium Zone'],
-    status: 'ACTIVE',
-    lastLogin: '2026-07-24 09:40',
-  },
-  {
-    id: '4',
-    username: 'dining_staff1',
-    fullName: 'Malika Umarova (Dining Hall Staff)',
-    role: 'DINING_STAFF',
-    assignedZones: ['Athletes Dining Hall'],
-    status: 'ACTIVE',
-    lastLogin: '2026-07-24 11:05',
-  },
-];
-
 export default function UsersPage() {
-  const [users] = useState<SystemUser[]>(mockUsers);
+  const [users, setUsers] = useState<SystemUser[]>([]);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    setLoading(true);
+    try {
+      const response = await api.get('/auth/users');
+      if (response.data && Array.isArray(response.data)) {
+        setUsers(response.data);
+      } else {
+        const fallback = await api.get('/users');
+        if (fallback.data && Array.isArray(fallback.data)) {
+          setUsers(fallback.data);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch system users from database:', err);
+      setUsers([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredUsers = users.filter(
     (u) =>
@@ -109,33 +98,47 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 ">
-              {filteredUsers.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50 :bg-slate-800/50 transition-colors">
-                  <td className="px-6 py-4 font-bold text-slate-900 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-slate-800 text-white font-bold flex items-center justify-center text-xs">
-                      {u.username.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <div>{u.fullName}</div>
-                      <div className="text-xs font-mono font-normal text-blue-600">@{u.username}</div>
-                    </div>
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center">
+                    <Loader2 className="w-6 h-6 animate-spin text-blue-600 mx-auto" />
                   </td>
-                  <td className="px-6 py-4">
-                    <span className="px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase bg-slate-100 text-slate-800 border border-slate-200 ">
-                      {u.role}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 font-medium text-slate-700 ">
-                    {u.assignedZones ? u.assignedZones.join(', ') : 'All Zones Access'}
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 ">
-                      <CheckCircle className="w-3 h-3 text-emerald-600" /> ACTIVE
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right font-mono text-slate-400">{u.lastLogin || '-'}</td>
                 </tr>
-              ))}
+              ) : filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-slate-400 font-mono text-xs">
+                    No system users found in database (-- / --)
+                  </td>
+                </tr>
+              ) : (
+                filteredUsers.map((u) => (
+                  <tr key={u.id} className="hover:bg-slate-50 :bg-slate-800/50 transition-colors">
+                    <td className="px-6 py-4 font-bold text-slate-900 flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-slate-800 text-white font-bold flex items-center justify-center text-xs">
+                        {u.username.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <div>{u.fullName}</div>
+                        <div className="text-xs font-mono font-normal text-blue-600">@{u.username}</div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase bg-slate-100 text-slate-800 border border-slate-200 ">
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 font-medium text-slate-700 ">
+                      {u.assignedZones ? u.assignedZones.join(', ') : 'All Zones Access'}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 ">
+                        <CheckCircle className="w-3 h-3 text-emerald-600" /> ACTIVE
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 text-right font-mono text-slate-400">{u.lastLogin || '-'}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </CardContent>

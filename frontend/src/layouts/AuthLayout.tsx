@@ -9,7 +9,7 @@ export default function AuthLayout() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-slate-50 p-4">
+    <div className="min-h-screen flex items-center justify-center relative overflow-hidden bg-slate-950 p-4">
 
       {/* Gradient ellipses — soft, light, ambient blobs */}
       <div

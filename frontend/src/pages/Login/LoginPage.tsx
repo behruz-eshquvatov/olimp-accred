@@ -79,7 +79,7 @@ export default function LoginPage() {
   return (
     <div className="w-full">
       {/* Card container with glassmorphism */}
-      <div className="bg-white/80 backdrop-blur-2xl rounded-3xl shadow-[0_8px_60px_-12px_rgba(0,0,0,0.08)] border border-white/60 overflow-hidden">
+      <div className="bg-white/95 backdrop-blur-2xl rounded-3xl shadow-[0_8px_60px_-12px_rgba(0,0,0,0.08)] border border-white/60 overflow-hidden">
 
         {/* Top accent strip */}
         {/* Header */}
@@ -99,7 +99,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div className="space-y-1.5">
-              <Label htmlFor="username" className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <Label htmlFor="username" className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
                 Username
               </Label>
               <Input
@@ -107,7 +107,7 @@ export default function LoginPage() {
                 placeholder="Enter your username"
                 {...register('username')}
                 disabled={isLoading}
-                className="h-11 bg-slate-50/80 border-slate-200/80 rounded-xl px-4 text-sm placeholder:text-slate-300 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"
+                className="h-11 bg-slate-50/80 border-slate-400/80 rounded-xl px-4 text-sm placeholder:text-slate-400 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"
               />
               {errors.username && (
                 <p className="text-[0.75rem] font-medium text-red-500 mt-1">{errors.username.message}</p>
@@ -115,7 +115,7 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="password" className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <Label htmlFor="password" className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
                 Password
               </Label>
               <div className="relative">
@@ -125,7 +125,7 @@ export default function LoginPage() {
                   placeholder="••••••••"
                   {...register('password')}
                   disabled={isLoading}
-                  className="h-11 bg-slate-50/80 border-slate-200/80 rounded-xl px-4 pr-11 text-sm placeholder:text-slate-300 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"
+                  className="h-11 bg-slate-50/80 border-slate-400/80 rounded-xl px-4 pr-11 text-sm placeholder:text-slate-400 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"
                 />
                 <button
                   type="button"
@@ -159,7 +159,7 @@ export default function LoginPage() {
         </div>
 
         {/* Footer */}
-        <div className="px-8 py-4 bg-slate-50/50 border-t border-slate-100/80 text-center">
+        <div className="px-8 py-4 bg-slate-50/50 border-t border-slate-300/80 text-center">
           <p className="text-xs text-slate-400 flex items-center justify-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
             Protected area. Authorized access only.

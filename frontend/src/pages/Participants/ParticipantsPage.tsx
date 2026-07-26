@@ -16,6 +16,7 @@ import {
   QrCode,
 } from 'lucide-react';
 import api from '../../api/api';
+import { getCategoryBadgeStyle } from '../../lib/utils';
 
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -46,46 +47,6 @@ export interface Participant {
  status?: string; // 'ACTIVE' | 'BLOCKED'
  createdAt?: string;
 }
-
-const mockParticipants: Participant[] = [
- {
- id: '1',
- fullName: 'Anvar Toshmatov',
- categoryId: '1',
- category: { id: '1', name: 'Sportchi (Athlete)', code: 'ATHLETE', color: '#3B82F6' },
- pinfl: '31204958390123',
- documentNum: 'AA1234567',
- phone: '+998901234567',
- sportType: 'Boks',
- region: 'Toshkent v.',
- status: 'ACTIVE',
- createdAt: '2026-07-22',
- },
- {
- id: '2',
- fullName: 'Dilshod Raximov',
- categoryId: '2',
- category: { id: '2', name: 'Coach', code: 'COACH', color: '#10B981' },
- pinfl: '31508928390199',
- documentNum: 'AB9876543',
- phone: '+998935551122',
- sportType: 'Judo',
- region: 'Samarkand region',
- status: 'ACTIVE',
- createdAt: '2026-07-23',
- },
- {
- id: '3',
- fullName: 'Elena Kim',
- categoryId: '4',
- category: { id: '4', name: 'Media', code: 'MEDIA', color: '#8B5CF6' },
- documentNum: 'AC5544332',
- phone: '+998977778899',
- region: 'Tashkent city',
- status: 'ACTIVE',
- createdAt: '2026-07-23',
- },
-];
 
 export default function ParticipantsPage() {
  const [participants, setParticipants] = useState<Participant[]>([]);
@@ -157,11 +118,11 @@ export default function ParticipantsPage() {
  setParticipants(data);
  setHasMore(data.length === take);
  } else {
- setParticipants(mockParticipants);
+ setParticipants([]);
  }
  } catch (err) {
- console.log('Using mock participants list');
- setParticipants(mockParticipants);
+ console.error('Failed to fetch participants from database:', err);
+ setParticipants([]);
  } finally {
  setLoading(false);
  }
@@ -408,16 +369,16 @@ export default function ParticipantsPage() {
  </div>
  </td>
  <td className="px-6 py-4">
- {p.category ? (
- <span
- className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold text-white shadow-xs"
- style={{ backgroundColor: p.category.color || '#3B82F6' }}
- >
- {p.category.name} ({p.category.code})
- </span>
- ) : (
- <span className="text-xs text-slate-400">Not assigned</span>
- )}
+                  {p.category ? (() => {
+                    const badge = getCategoryBadgeStyle(p.category.code || p.category.name);
+                    return (
+                      <span className={badge.className}>
+                        {badge.label}
+                      </span>
+                    );
+                  })() : (
+                    <span className="text-xs text-slate-400">Not assigned</span>
+                  )}
  </td>
  <td className="px-6 py-4 font-mono text-xs text-slate-600 ">
  <div>{p.pinfl || '-'}</div>
