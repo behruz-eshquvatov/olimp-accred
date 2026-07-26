@@ -12,6 +12,8 @@ import {
   Download,
   Clock,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import api from '../../api/api';
 import { Button } from '../../components/ui/button';
@@ -65,6 +67,29 @@ export default function DashboardPage() {
     { name: 'Main Press Center', code: 'MPC', count: 1, max: 400, status: 'NORMAL', color: 'border-l-emerald-500' },
     { name: 'Competition Arena A', code: 'ARENA-A', count: 2, max: 1500, status: 'NORMAL', color: 'border-l-blue-500' },
   ]);
+
+  const [zoneSlideIdx, setZoneSlideIdx] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+
+  const zonesPerPage = 2;
+  const totalZoneSlides = Math.max(1, Math.ceil(zones.length / zonesPerPage));
+
+  useEffect(() => {
+    if (!isAutoPlaying || totalZoneSlides <= 1) return;
+    const timer = setInterval(() => {
+      setZoneSlideIdx((prev) => (prev + 1) % totalZoneSlides);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [isAutoPlaying, totalZoneSlides]);
+
+  const getVisibleZones = () => {
+    const start = zoneSlideIdx * zonesPerPage;
+    const slice = zones.slice(start, start + zonesPerPage);
+    if (slice.length < zonesPerPage && zones.length >= zonesPerPage) {
+      return zones.slice(-zonesPerPage);
+    }
+    return slice;
+  };
 
   const [recentLogs, setRecentLogs] = useState([
     { id: '1', time: '14:52:10', name: 'Arthur Pendelton', category: 'ATHLETE', zone: 'Main Gate Entry 01', result: 'GRANTED', reason: 'Access granted' },
@@ -264,20 +289,58 @@ export default function DashboardPage() {
 
       {/* Live Zone Occupancy Widgets & Meal Status */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Live Zones Grid (2 Cols) */}
-        <div className="lg:col-span-2 space-y-4">
+        {/* Live Zones Grid (2 Cols with Slider) */}
+        <div className="lg:col-span-2 flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold font-heading text-slate-900 flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-blue-600" />
-              Live Zone Occupancy
-            </h2>
-            <span className="text-xs text-slate-400 font-mono">Auto-sync</span>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-bold font-heading text-slate-900 flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-blue-600" />
+                Live Zone Occupancy
+              </h2>
+              <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded font-semibold">Auto-sync</span>
+            </div>
+
+            {/* Slider Controls */}
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 mr-1">
+                {Array.from({ length: totalZoneSlides }).map((_, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => { setZoneSlideIdx(idx); setIsAutoPlaying(false); }}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      idx === zoneSlideIdx ? 'w-5 bg-blue-600' : 'w-1.5 bg-slate-200 hover:bg-slate-300'
+                    }`}
+                    title={`Slide ${idx + 1}`}
+                  />
+                ))}
+              </div>
+              <button
+                onClick={() => {
+                  setZoneSlideIdx((prev) => (prev - 1 + totalZoneSlides) % totalZoneSlides);
+                  setIsAutoPlaying(false);
+                }}
+                className="p-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors shadow-2xs"
+                title="Previous Slide"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => {
+                  setZoneSlideIdx((prev) => (prev + 1) % totalZoneSlides);
+                  setIsAutoPlaying(false);
+                }}
+                className="p-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors shadow-2xs"
+                title="Next Slide"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {zones.map((z, idx) => {
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {getVisibleZones().map((z, idx) => {
               const percent = Math.min(100, Math.round((z.count / Math.max(1, z.max)) * 100));
-              const radius = 24;
+              const radius = 22;
               const circumference = 2 * Math.PI * radius;
               const strokeDashoffset = circumference - (percent / 100) * circumference;
 
@@ -287,41 +350,41 @@ export default function DashboardPage() {
 
               return (
                 <Card
-                  key={idx}
-                  className={`border-l-4 ${z.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-lg hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300`}
+                  key={`${z.code}-${idx}`}
+                  className={`border-l-4 ${z.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300`}
                 >
-                  <CardContent className="p-4 flex items-center justify-between gap-4">
+                  <CardContent className="p-3 flex items-center justify-between gap-3">
                     <div className="flex-1 min-w-0">
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-mono text-slate-400 truncate">{z.code}</span>
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-mono font-bold text-slate-400 truncate">{z.code}</span>
                         </div>
-                        <h4 className="font-bold text-sm text-slate-900 truncate" title={z.name}>
+                        <h4 className="font-bold text-xs text-slate-900 truncate" title={z.name}>
                           {z.name}
                         </h4>
                       </div>
-                      <div className="mt-3 text-xs font-semibold text-slate-500">
+                      <div className="mt-2 text-[11px] font-semibold text-slate-500">
                         Occupancy: <span className="text-slate-900 font-mono ml-1">{z.count} / {z.max}</span>
                       </div>
                     </div>
 
-                    <div className="relative w-14 h-14 flex-shrink-0 flex items-center justify-center">
-                      <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 64 64">
+                    <div className="relative w-12 h-12 flex-shrink-0 flex items-center justify-center">
+                      <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
                         <circle
-                          cx="32"
-                          cy="32"
+                          cx="28"
+                          cy="28"
                           r={radius}
                           stroke="currentColor"
-                          strokeWidth="6"
+                          strokeWidth="5"
                           fill="transparent"
                           className="text-slate-100"
                         />
                         <circle
-                          cx="32"
-                          cy="32"
+                          cx="28"
+                          cy="28"
                           r={radius}
                           stroke={strokeColor}
-                          strokeWidth="6"
+                          strokeWidth="5"
                           fill="transparent"
                           strokeDasharray={circumference}
                           strokeDashoffset={strokeDashoffset}
@@ -329,7 +392,7 @@ export default function DashboardPage() {
                           className="transition-all duration-1000 ease-out"
                         />
                       </svg>
-                      <span className="text-xs font-bold text-slate-800">{percent}%</span>
+                      <span className="text-[11px] font-bold text-slate-800">{percent}%</span>
                     </div>
                   </CardContent>
                 </Card>
