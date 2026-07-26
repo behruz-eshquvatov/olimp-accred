@@ -16,7 +16,6 @@ import {
   QrCode,
 } from 'lucide-react';
 import api from '../../api/api';
-import { getCategoryBadgeStyle } from '../../lib/utils';
 
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -368,18 +367,22 @@ export default function ParticipantsPage() {
  {p.phone && <div className="text-xs font-normal text-slate-400">{p.phone}</div>}
  </div>
  </td>
- <td className="px-6 py-4">
-                  {p.category ? (() => {
-                    const badge = getCategoryBadgeStyle(p.category.code || p.category.name);
-                    return (
-                      <span className={badge.className}>
-                        {badge.label}
-                      </span>
-                    );
-                  })() : (
+                <td className="px-6 py-4">
+                  {p.category ? (
+                    <span 
+                      className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold shadow-2xs select-none border"
+                      style={{
+                        backgroundColor: `${p.category.color || '#3B82F6'}18`,
+                        color: p.category.color || '#2563EB',
+                        borderColor: `${p.category.color || '#3B82F6'}35`
+                      }}
+                    >
+                      {p.category.name}
+                    </span>
+                  ) : (
                     <span className="text-xs text-slate-400">Not assigned</span>
                   )}
- </td>
+                </td>
  <td className="px-6 py-4 font-mono text-xs text-slate-600 ">
  <div>{p.pinfl || '-'}</div>
  <div className="text-[11px] text-slate-400">{p.documentNum}</div>
@@ -490,7 +493,7 @@ export default function ParticipantsPage() {
  backgroundColor: selectedParticipantForBadge.category?.color || '#2563EB',
  }}
  >
- {selectedParticipantForBadge.category?.name || 'ATHLETE'}
+ {selectedParticipantForBadge.category?.name || 'NOT ASSIGNED'}
  </div>
 
  {/* Participant Photo & Details */}

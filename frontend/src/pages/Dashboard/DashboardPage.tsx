@@ -331,6 +331,9 @@ export default function DashboardPage() {
 
           {/* Grab & Horizontal Scroll Carousel */}
           <div className="relative flex items-center group">
+            {/* Left side fade from background to transparent */}
+            <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-slate-100/90 to-transparent pointer-events-none z-10" />
+
             <div
               ref={zonesScrollRef}
               onMouseDown={handleMouseDown}
@@ -353,77 +356,101 @@ export default function DashboardPage() {
                   const strokeDashoffset = circumference - (percent / 100) * circumference;
 
                   let strokeColor = '#10B981'; // Green for normal
-                  if (percent >= 90) strokeColor = '#EF4444'; // Red for very busy
-                  else if (percent >= 75) strokeColor = '#F97316'; // Orange for busy
+                  let statusText = 'NORMAL';
+                  let statusBg = 'bg-emerald-50 text-emerald-700 border-emerald-200/60';
+                  let dotColor = 'bg-emerald-500';
 
-                return (
-                  <Card
-                    key={`${z.code}-${idx}`}
-                    className={`min-w-[260px] sm:min-w-[280px] max-w-[310px] h-[118px] flex-1 shrink-0 border-l-4 ${z.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300`}
-                  >
-                    <CardContent className="p-3 flex items-center justify-between gap-3 h-full">
-                      <div className="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
-                        <div className="flex flex-col gap-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-slate-100 text-slate-600 shrink-0">
+                  if (percent >= 90) {
+                    strokeColor = '#EF4444'; // Red for very busy
+                    statusText = 'FULL';
+                    statusBg = 'bg-red-50 text-red-700 border-red-200/60';
+                    dotColor = 'bg-red-500';
+                  } else if (percent >= 75) {
+                    strokeColor = '#F97316'; // Orange for busy
+                    statusText = 'BUSY';
+                    statusBg = 'bg-amber-50 text-amber-700 border-amber-200/60';
+                    dotColor = 'bg-amber-500';
+                  }
+
+                  return (
+                    <Card
+                      key={`${z.code}-${idx}`}
+                      className={`min-w-[270px] sm:min-w-[290px] max-w-[320px] flex-1 shrink-0 border-l-4 ${z.color} border-t border-b border-r border-slate-200/60 bg-white/80 backdrop-blur-md shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between`}
+                    >
+                      <CardContent className="p-3.5 flex flex-col justify-between h-full gap-2.5">
+                        {/* Top Row: Title & Status Badge */}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <h4 className="font-bold text-xs text-slate-900 truncate" title={z.name}>
+                              {z.name}
+                            </h4>
+                            <p className="text-[10px] font-mono text-slate-400 font-bold mt-0.5 tracking-wider uppercase">
                               {z.code}
+                            </p>
+                          </div>
+                          {statusText !== 'NORMAL' && (
+                            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase border shrink-0 ${statusBg}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+                              {statusText}
                             </span>
-                          </div>
-                          <h4 className="font-bold text-xs text-slate-900 truncate" title={z.name}>
-                            {z.name}
-                          </h4>
+                          )}
                         </div>
-                        <div>
-                          <div className="text-[11px] font-semibold text-slate-500">
-                            Occupancy: <span className="text-slate-900 font-mono ml-0.5">{z.count} / {z.max}</span>
-                          </div>
-                          <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
-                            {100 - percent}% available
-                          </div>
-                        </div>
-                      </div>
 
-                      <div className="relative w-12 h-12 flex-shrink-0 flex items-center justify-center self-center">
-                        <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
-                          <circle
-                            cx="28"
-                            cy="28"
-                            r={radius}
-                            stroke="currentColor"
-                            strokeWidth="5"
-                            fill="transparent"
-                            className="text-slate-100"
-                          />
-                          <circle
-                            cx="28"
-                            cy="28"
-                            r={radius}
-                            stroke={strokeColor}
-                            strokeWidth="5"
-                            fill="transparent"
-                            strokeDasharray={circumference}
-                            strokeDashoffset={strokeDashoffset}
-                            strokeLinecap="round"
-                            className="transition-all duration-1000 ease-out"
-                          />
-                        </svg>
-                        <span className="text-[11px] font-bold text-slate-800">{percent}%</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })
+                        {/* Bottom Row: Stats & Circle Indicator */}
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[11px] font-semibold text-slate-500">
+                              Occupancy: <span className="text-slate-900 font-mono font-bold ml-0.5">{z.count} / {z.max}</span>
+                            </div>
+                            <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                              {100 - percent}% available
+                            </div>
+                          </div>
+
+                          <div className="relative w-11 h-11 flex-shrink-0 flex items-center justify-center">
+                            <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
+                              <circle
+                                cx="28"
+                                cy="28"
+                                r={radius}
+                                stroke="currentColor"
+                                strokeWidth="5"
+                                fill="transparent"
+                                className="text-slate-100"
+                              />
+                              <circle
+                                cx="28"
+                                cy="28"
+                                r={radius}
+                                stroke={strokeColor}
+                                strokeWidth="5"
+                                fill="transparent"
+                                strokeDasharray={circumference}
+                                strokeDashoffset={strokeDashoffset}
+                                strokeLinecap="round"
+                                className="transition-all duration-1000 ease-out"
+                              />
+                            </svg>
+                            <span className="text-[10px] font-extrabold text-slate-800">{percent}%</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })
               )}
             </div>
 
-            {/* Single Right Arrow for smooth slide */}
-            <button
-              onClick={handleSlideRight}
-              className="absolute right-0 z-10 w-8 h-8 rounded-full bg-white shadow-md border border-slate-200 text-slate-700 hover:text-blue-600 flex items-center justify-center transition-all hover:scale-105 active:scale-95 translate-x-2"
-              title="Slide Right"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+            {/* Right fade from transparent to background with arrow button */}
+            <div className="absolute right-0 top-0 bottom-0 w-14 bg-gradient-to-r from-transparent to-slate-100/90 pointer-events-none z-10 flex items-center justify-end pr-1">
+              <button
+                onClick={handleSlideRight}
+                className="pointer-events-auto w-8 h-8 rounded-full bg-white shadow-md border border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-300 flex items-center justify-center transition-all hover:scale-110 active:scale-95"
+                title="Slide Right"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -435,15 +462,14 @@ export default function DashboardPage() {
                 <Utensils className="w-4 h-4 text-emerald-600" />
                 Today Meal Scans
               </h2>
-              <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded font-semibold">3 Meals</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 hidden sm:inline">Slide</span>
+              <span className="text-[10px] font-mono text-slate-500 bg-slate-200 px-1.5 py-0.5 rounded font-semibold">3 Meals</span>
             </div>
           </div>
 
           <div className="relative flex items-center group">
+            {/* Left side fade from background to transparent */}
+            <div className="absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-slate-100/90 to-transparent pointer-events-none z-10" />
+
             <div
               ref={mealsScrollRef}
               onMouseDown={handleMealsMouseDown}
@@ -459,7 +485,8 @@ export default function DashboardPage() {
                   name: 'Lunch Scan',
                   time: '12:00–15:00',
                   status: 'ACTIVE',
-                  badgeBg: 'bg-emerald-100 text-emerald-700',
+                  statusBg: 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
+                  dotColor: 'bg-emerald-500 animate-pulse',
                   served: mealScansNum,
                   total: totalParticipantsNum,
                   percent: mealPercent,
@@ -471,7 +498,8 @@ export default function DashboardPage() {
                   name: 'Dinner Scans',
                   time: '18:00–21:00',
                   status: 'UPCOMING',
-                  badgeBg: 'bg-amber-100 text-amber-700',
+                  statusBg: 'bg-amber-50 text-amber-700 border-amber-200/60',
+                  dotColor: 'bg-amber-500',
                   served: 0,
                   total: totalParticipantsNum,
                   percent: 0,
@@ -483,7 +511,8 @@ export default function DashboardPage() {
                   name: 'Breakfast Scan',
                   time: '07:00–10:00',
                   status: 'COMPLETED',
-                  badgeBg: 'bg-slate-100 text-slate-600',
+                  statusBg: 'bg-slate-50 text-slate-600 border-slate-200/60',
+                  dotColor: 'bg-blue-500',
                   served: 0,
                   total: totalParticipantsNum,
                   percent: 0,
@@ -499,53 +528,62 @@ export default function DashboardPage() {
                 return (
                   <Card
                     key={idx}
-                    className={`min-w-[260px] sm:min-w-[280px] max-w-[310px] h-[118px] flex-1 shrink-0 border-l-4 ${m.color} border-t border-b border-r border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-md transition-all duration-300`}
+                    className={`min-w-[270px] sm:min-w-[290px] max-w-[320px] flex-1 shrink-0 border-l-4 ${m.color} border-t border-b border-r border-slate-200/60 bg-white/80 backdrop-blur-md shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between`}
                   >
-                    <CardContent className="p-3 flex items-center justify-between gap-3 h-full">
-                      <div className="flex-1 min-w-0 flex flex-col justify-between h-full py-0.5">
-                        <div className="flex flex-col gap-1">
-                          <div className="flex items-center gap-1.5">
-                            <span className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${m.badgeBg} shrink-0`}>
-                              {m.status} ({m.time})
-                            </span>
-                          </div>
-                          <h4 className="font-bold text-xs text-slate-900 flex items-center gap-1 truncate">
-                            <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" /> {m.name}
+                    <CardContent className="p-3.5 flex flex-col justify-between h-full gap-2.5">
+                      {/* Top Row: Title & Status Badge */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <h4 className="font-bold text-xs text-slate-900 flex items-center gap-1.5 truncate">
+                            <Utensils className="w-3.5 h-3.5 text-slate-500 shrink-0" /> {m.name}
                           </h4>
+                          <p className="text-[10px] font-mono text-slate-400 font-bold mt-0.5 flex items-center gap-1 tracking-wider uppercase">
+                            <Clock className="w-3 h-3 text-slate-400 shrink-0" /> {m.time}
+                          </p>
                         </div>
-                        <div>
-                          <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-between">
-                            <span>Served: <span className="text-slate-900 font-mono ml-0.5">{m.served} / {m.total}</span></span>
-                          </div>
-                          <div className="text-[10px] text-slate-400 mt-0.5 font-mono">{m.timeLabel}</div>
-                        </div>
+                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase border shrink-0 ${m.statusBg}`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${m.dotColor}`} />
+                          {m.status}
+                        </span>
                       </div>
 
-                      <div className="relative w-12 h-12 flex-shrink-0 flex items-center justify-center self-center">
-                        <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
-                          <circle
-                            cx="28"
-                            cy="28"
-                            r={radius}
-                            stroke="currentColor"
-                            strokeWidth="5"
-                            fill="transparent"
-                            className="text-slate-100"
-                          />
-                          <circle
-                            cx="28"
-                            cy="28"
-                            r={radius}
-                            stroke={m.strokeColor}
-                            strokeWidth="5"
-                            fill="transparent"
-                            strokeDasharray={circumference}
-                            strokeDashoffset={strokeDashoffset}
-                            strokeLinecap="round"
-                            className="transition-all duration-1000 ease-out"
-                          />
-                        </svg>
-                        <span className="text-[11px] font-bold text-slate-800">{m.percent}%</span>
+                      {/* Bottom Row: Stats & Circle Indicator */}
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[11px] font-semibold text-slate-500">
+                            Served: <span className="text-slate-900 font-mono font-bold ml-0.5">{m.served} / {m.total}</span>
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
+                            {m.timeLabel}
+                          </div>
+                        </div>
+
+                        <div className="relative w-11 h-11 flex-shrink-0 flex items-center justify-center">
+                          <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
+                            <circle
+                              cx="28"
+                              cy="28"
+                              r={radius}
+                              stroke="currentColor"
+                              strokeWidth="5"
+                              fill="transparent"
+                              className="text-slate-100"
+                            />
+                            <circle
+                              cx="28"
+                              cy="28"
+                              r={radius}
+                              stroke={m.strokeColor}
+                              strokeWidth="5"
+                              fill="transparent"
+                              strokeDasharray={circumference}
+                              strokeDashoffset={strokeDashoffset}
+                              strokeLinecap="round"
+                              className="transition-all duration-1000 ease-out"
+                            />
+                          </svg>
+                          <span className="text-[10px] font-extrabold text-slate-800">{m.percent}%</span>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -553,14 +591,16 @@ export default function DashboardPage() {
               })}
             </div>
 
-            {/* Single Right Arrow for smooth slide */}
-            <button
-              onClick={handleSlideMealsRight}
-              className="absolute right-0 z-10 w-8 h-8 rounded-full bg-white shadow-md border border-slate-200 text-slate-700 hover:text-emerald-600 flex items-center justify-center transition-all hover:scale-105 active:scale-95 translate-x-2"
-              title="Slide Right"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+            {/* Right fade from transparent to background with arrow button */}
+            <div className="absolute right-0 top-0 bottom-0 w-14 bg-gradient-to-r from-transparent to-slate-100/90 pointer-events-none z-10 flex items-center justify-end pr-1">
+              <button
+                onClick={handleSlideMealsRight}
+                className="pointer-events-auto w-8 h-8 rounded-full bg-white shadow-md border border-slate-200 text-slate-700 hover:text-emerald-600 hover:border-emerald-300 flex items-center justify-center transition-all hover:scale-110 active:scale-95"
+                title="Slide Right"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
