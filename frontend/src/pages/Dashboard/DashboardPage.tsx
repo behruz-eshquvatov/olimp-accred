@@ -192,31 +192,9 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Top Section: 4 Key Metrics & Scanning Dynamics Chart Side-by-Side */}
+      {/* Top Section: Scanning Dynamics Chart & 4 Key Metrics Side-by-Side */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: 4 Key Numbers in a 2x2 Grid */}
-        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {statsData.map((item, idx) => (
-            <Card
-              key={idx}
-              className="border border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-lg hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 flex flex-col justify-between"
-            >
-              <CardContent className="p-4 flex flex-col justify-between h-full">
-                <div className="flex items-center gap-2.5 mb-3">
-                  <div className={`p-2 rounded-lg text-white shadow-sm flex-shrink-0 ${item.bg}`}>
-                    <item.icon className="w-4 h-4" />
-                  </div>
-                  <p className="text-xs font-semibold text-slate-600 leading-tight">{item.title}</p>
-                </div>
-                <div className="border-t border-slate-100 pt-2.5 mt-auto">
-                  <h3 className="text-2xl font-black font-heading text-slate-900">{item.value}</h3>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Right: Scanning Dynamics Chart */}
+        {/* Left: Scanning Dynamics Chart */}
         <div className="lg:col-span-7 flex flex-col">
           <Card className="border border-slate-200 shadow-sm bg-white text-slate-900 h-full flex flex-col">
             <CardHeader className="pb-2 pt-4 px-5 border-b border-slate-100 flex-shrink-0">
@@ -259,6 +237,28 @@ export default function DashboardPage() {
               </ResponsiveContainer>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Right: 4 Key Numbers in a 2x2 Grid */}
+        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {statsData.map((item, idx) => (
+            <Card
+              key={idx}
+              className="border border-slate-200/50 bg-white/70 backdrop-blur-sm shadow-sm hover:shadow-lg hover:-translate-y-1 hover:scale-[1.02] transition-all duration-300 flex flex-col justify-between"
+            >
+              <CardContent className="p-4 flex flex-col justify-between h-full">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className={`p-2 rounded-lg text-white shadow-sm flex-shrink-0 ${item.bg}`}>
+                    <item.icon className="w-4 h-4" />
+                  </div>
+                  <p className="text-xs font-semibold text-slate-600 leading-tight">{item.title}</p>
+                </div>
+                <div className="border-t border-slate-100 pt-2.5 mt-auto">
+                  <h3 className="text-2xl font-black font-heading text-slate-900">{item.value}</h3>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </div>
 
