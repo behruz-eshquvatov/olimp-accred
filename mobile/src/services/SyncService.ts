@@ -1,5 +1,6 @@
 import { database } from '../database';
 import { Q } from '@nozbe/watermelondb';
+import * as SecureStore from 'expo-secure-store';
 import Participant from '../database/models/Participant';
 import Category from '../database/models/Category';
 import Zone from '../database/models/Zone';
@@ -262,7 +263,10 @@ export const SyncService = {
       const { useAppStore } = require('../store/useAppStore');
       // If token not provided, try to fetch from store or SecureStore if needed
       if (!token) {
-        token = 'mock.developer.token.12345';
+        token = (await SecureStore.getItemAsync('jwt_token')) || '';
+      }
+      if (!token) {
+        throw new Error('No authentication token available for sync');
       }
 
       // Check server time drift from response Date header if available

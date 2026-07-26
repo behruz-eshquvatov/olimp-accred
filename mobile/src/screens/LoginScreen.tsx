@@ -34,13 +34,6 @@ export const LoginScreen = () => {
 
     setIsSubmitting(true);
     try {
-      if (username.trim() === 'test' && password.trim() === 'test') {
-        await new Promise(resolve => setTimeout(resolve, 500));
-        await SyncService.syncAll('mock.developer.token.12345');
-        await login('mock.developer.token.12345');
-        return;
-      }
-
       const apiUrl = process.env.EXPO_PUBLIC_API_URL;
       const response = await fetch(`${apiUrl}/auth/login`, {
         method: 'POST',
