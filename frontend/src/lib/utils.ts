@@ -7,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 
 export function getCategoryBadgeStyle(categoryStr: string = '') {
   const upper = categoryStr.toUpperCase();
-  const className = 'bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-xs text-[11px] font-bold tracking-wide inline-flex items-center select-none';
+  const className = 'bg-[#E0F2FE] text-[#0369A1] px-2.5 py-0.5 rounded-xs text-[11px] font-bold tracking-wide inline-flex items-center select-none';
 
   if (upper.includes('ATHLETE') || upper.includes('SPORTCHI') || upper.includes('SPORT')) {
     return {

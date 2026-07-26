@@ -330,7 +330,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Live Zone Occupancy Widgets & Meal Status */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-16 xl:gap-20">
         {/* Live Zones Grid (2 Cols with Slider) */}
         <div className="lg:col-span-2 flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between">
@@ -394,11 +394,11 @@ export default function DashboardPage() {
                       key={`${z.code}-${idx}`}
                       className={`min-w-[270px] sm:min-w-[290px] max-w-[320px] flex-1 shrink-0 border-l-4 ${z.color} border-t border-b border-r border-slate-200/60 bg-white/80 backdrop-blur-md shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between`}
                     >
-                      <CardContent className="p-3.5 flex flex-col justify-between h-full gap-2.5">
+                      <CardContent className="p-2.5 sm:p-3 flex flex-col justify-between h-full gap-1.5 sm:gap-2">
                         {/* Top Row: Title & Status Badge */}
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            <h4 className="font-bold text-xs text-slate-900 truncate" title={z.name}>
+                            <h4 className="font-bold text-xs text-slate-900 truncate">
                               {z.name}
                             </h4>
                             <p className="text-[10px] font-mono text-slate-400 font-bold mt-0.5 tracking-wider uppercase">
@@ -414,17 +414,14 @@ export default function DashboardPage() {
                         </div>
 
                         {/* Bottom Row: Stats & Circle Indicator */}
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                        <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 sm:gap-3">
                           <div className="min-w-0 flex-1">
                             <div className="text-[11px] font-semibold text-slate-500">
                               Occupancy: <span className="text-slate-900 font-mono font-bold ml-0.5">{z.count} / {z.max}</span>
                             </div>
-                            <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
-                              {100 - percent}% available
-                            </div>
                           </div>
 
-                          <div className="relative w-11 h-11 flex-shrink-0 flex items-center justify-center">
+                          <div className="relative w-9 h-9 flex-shrink-0 flex items-center justify-center">
                             <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
                               <circle
                                 cx="28"
@@ -550,7 +547,7 @@ export default function DashboardPage() {
                     key={idx}
                     className={`min-w-[270px] sm:min-w-[290px] max-w-[320px] flex-1 shrink-0 border-l-4 ${m.color} border-t border-b border-r border-slate-200/60 bg-white/80 backdrop-blur-md shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between`}
                   >
-                    <CardContent className="p-3.5 flex flex-col justify-between h-full gap-2.5">
+                    <CardContent className="p-2.5 sm:p-3 flex flex-col justify-between h-full gap-1.5 sm:gap-2">
                       {/* Top Row: Title & Status Badge */}
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
@@ -568,17 +565,14 @@ export default function DashboardPage() {
                       </div>
 
                       {/* Bottom Row: Stats & Circle Indicator */}
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                      <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 sm:gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="text-[11px] font-semibold text-slate-500">
                             Served: <span className="text-slate-900 font-mono font-bold ml-0.5">{m.served} / {m.total}</span>
                           </div>
-                          <div className="text-[10px] text-slate-400 mt-0.5 font-mono">
-                            {m.timeLabel}
-                          </div>
                         </div>
 
-                        <div className="relative w-11 h-11 flex-shrink-0 flex items-center justify-center">
+                        <div className="relative w-9 h-9 flex-shrink-0 flex items-center justify-center">
                           <svg className="w-full h-full transform -rotate-90 absolute inset-0" viewBox="0 0 56 56">
                             <circle
                               cx="28"

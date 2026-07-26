@@ -123,4 +123,97 @@ export class DashboardService {
       chartData,
     };
   }
+
+  async getScanners() {
+    const today = new Date();
+    const startOfDay = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+
+    const devices = await this.prisma.device.findMany({
+      include: {
+        zone: true,
+        accessLogs: {
+          take: 10,
+          orderBy: { timestamp: 'desc' },
+          include: {
+            participant: { include: { category: true } },
+            scannedBy: { include: { role: true } },
+            zone: true,
+          },
+        },
+        mealLogs: {
+          take: 10,
+          orderBy: { timestamp: 'desc' },
+          include: {
+            participant: { include: { category: true } },
+          },
+        },
+      },
+    });
+
+    return devices.map((d) => {
+      const todayAccessCount = d.accessLogs.filter((l) => new Date(l.timestamp) >= startOfDay).length;
+      const todayMealCount = d.mealLogs.filter((l) => new Date(l.timestamp) >= startOfDay).length;
+      const totalToday = todayAccessCount + todayMealCount;
+      const totalAllTime = d.accessLogs.length + d.mealLogs.length;
+
+      let operatorName = '-- (No operator logged in yet)';
+      let operatorUsername = '--';
+      let operatorRole = '--';
+      if (d.accessLogs.length > 0 && d.accessLogs[0].scannedBy) {
+        const op = d.accessLogs[0].scannedBy as any;
+        operatorName = op.fullName;
+        operatorUsername = op.username;
+        operatorRole = op.role?.name || 'OPERATOR';
+      }
+
+      let lastScanText = '-- (No scan history recorded)';
+      let lastScanTime = '--';
+      let lastScanStatus = 'NORMAL';
+      let lastScanTimestamp = 0;
+
+      if (d.accessLogs.length > 0) {
+        const latest = d.accessLogs[0];
+        const pName = latest.participant?.fullName || 'Unknown Participant';
+        const catName = latest.participant?.category?.name || 'GUEST';
+        lastScanText = `${latest.granted ? 'GRANTED' : 'DENIED'} [${latest.type}] — ${pName} (${catName})`;
+        lastScanTime = new Date(latest.timestamp).toLocaleTimeString('en-US', { hour12: false });
+        lastScanStatus = latest.granted ? 'GRANTED' : 'DENIED';
+        lastScanTimestamp = new Date(latest.timestamp).getTime();
+      }
+
+      if (d.mealLogs.length > 0) {
+        const latest = d.mealLogs[0];
+        const mealTs = new Date(latest.timestamp).getTime();
+        if (mealTs > lastScanTimestamp) {
+          const pName = latest.participant?.fullName || 'Unknown Participant';
+          const catName = latest.participant?.category?.name || 'GUEST';
+          lastScanText = `${latest.granted ? 'SERVED MEAL' : 'MEAL DENIED'} [${latest.mealType}] — ${pName} (${catName})`;
+          lastScanTime = new Date(latest.timestamp).toLocaleTimeString('en-US', { hour12: false });
+          lastScanStatus = latest.granted ? 'GRANTED' : 'DENIED';
+        }
+      }
+
+      return {
+        id: d.id,
+        deviceId: d.deviceId,
+        name: d.name,
+        zone: d.zone
+          ? { id: d.zone.id, name: d.zone.name, code: d.zone.code }
+          : { id: 'unassigned', name: '-- (No fixed zone assigned)', code: 'ALL' },
+        operator: {
+          name: operatorName,
+          username: operatorUsername,
+          role: operatorRole,
+        },
+        status: totalAllTime > 0 ? 'ONLINE' : 'IDLE',
+        totalToday,
+        totalAllTime,
+        lastScan: {
+          text: lastScanText,
+          time: lastScanTime,
+          status: lastScanStatus,
+        },
+      };
+    });
+  }
 }

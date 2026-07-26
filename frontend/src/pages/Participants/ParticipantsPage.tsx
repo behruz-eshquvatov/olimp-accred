@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import api from '../../api/api';
 import { getCategoryBadgeStyle } from '../../lib/utils';
+import logo from '../../assets/logo.png';
 
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -324,7 +325,7 @@ export default function ParticipantsPage() {
 
  {/* Participants Table Card */}
  <Card className="border-slate-200 shadow-sm overflow-hidden">
- <CardHeader className="py-4 bg-slate-50/50 border-b border-slate-200 ">
+ <CardHeader className="pt-2.5 pb-3.5 px-8 sm:px-10 bg-slate-50/50 border-b border-slate-200 ">
  <div className="flex items-center justify-between">
  <CardTitle className="text-base font-semibold text-slate-800 ">
  Participants List
@@ -348,18 +349,18 @@ export default function ParticipantsPage() {
  <table className="w-full text-sm text-left text-slate-600 ">
  <thead className="text-xs uppercase bg-slate-100 text-slate-700 font-semibold border-b border-slate-200 ">
  <tr>
- <th className="px-6 py-3.5">Full Name</th>
+ <th className="pl-8 sm:pl-10 pr-6 py-3.5">Full Name</th>
  <th className="px-6 py-3.5">Category</th>
  <th className="px-6 py-3.5">PINFL / Doc №</th>
  <th className="px-6 py-3.5">Region / Sport</th>
  <th className="px-6 py-3.5">Status</th>
- <th className="px-6 py-3.5 text-right">Date</th>
+ <th className="pr-8 sm:pr-10 pl-6 py-3.5 text-right">Date</th>
  </tr>
  </thead>
  <tbody className="divide-y divide-slate-200 ">
  {participants.map((p) => (
  <tr key={p.id} className="hover:bg-slate-50 :bg-slate-800/50 transition-colors">
- <td className="px-6 py-4 font-semibold text-slate-900">
+ <td className="pl-8 sm:pl-10 pr-6 py-4 font-semibold text-slate-900">
  <div>
  <div>{p.fullName}</div>
  {p.phone && <div className="text-xs font-normal text-slate-400">{p.phone}</div>}
@@ -396,7 +397,7 @@ export default function ParticipantsPage() {
  </span>
  )}
  </td>
- <td className="px-6 py-4 text-right text-xs text-slate-400">
+ <td className="pr-8 sm:pr-10 pl-6 py-4 text-right text-xs text-slate-400">
  <div className="flex items-center justify-end gap-2">
  <Button
  variant="outline"
@@ -474,52 +475,55 @@ export default function ParticipantsPage() {
  {/* Lanyard Hole Mockup */}
  <div className="absolute top-2 left-1/2 -translate-x-1/2 w-12 h-2.5 bg-slate-300 rounded-full z-20" />
 
- {/* Header Banner */}
- <div className="bg-slate-900 text-white pt-6 pb-2 px-4 text-center z-10">
- <h4 className="text-xs font-black tracking-widest uppercase text-blue-400">PRESIDENT OLIMP 2026</h4>
- <p className="text-[10px] text-slate-300 font-medium">Accreditation System</p>
- </div>
+            {/* Header Banner */}
+            <div className="bg-slate-900 text-white pt-5 pb-2.5 px-4 text-center z-10">
+              <h4 className="text-xs font-black tracking-widest uppercase text-blue-400">PRESIDENT OLIMP 2026</h4>
+              <p className="text-[10px] text-slate-300 font-medium">Accreditation System</p>
+            </div>
 
- {/* Neon Category Banner (30mm) */}
- <div
- className="py-3 px-4 text-center text-white font-extrabold uppercase text-lg tracking-wider shadow-sm"
- style={{
- backgroundColor: selectedParticipantForBadge.category?.color || '#2563EB',
- }}
- >
- {selectedParticipantForBadge.category?.name || 'NOT ASSIGNED'}
- </div>
+            {/* Category Badge On Top */}
+            <div className="pt-3 flex justify-center">
+              {(() => {
+                const badge = getCategoryBadgeStyle(selectedParticipantForBadge.category?.name || selectedParticipantForBadge.category?.code || '');
+                return (
+                  <span className={`${badge.className} text-xs px-3.5 py-1 shadow-2xs font-extrabold uppercase tracking-wider`}>
+                    {selectedParticipantForBadge.category?.name || badge.label || 'PARTICIPANT'}
+                  </span>
+                );
+              })()}
+            </div>
 
- {/* Participant Details */}
- <div className="flex-1 flex flex-col items-center justify-center p-4 text-center space-y-2">
- <div>
- <h3 className="text-base font-extrabold text-slate-900 leading-tight">
- {selectedParticipantForBadge.fullName}
- </h3>
- <p className="text-xs font-semibold text-slate-600">
- {selectedParticipantForBadge.region || 'Uzbekistan Team'}
- </p>
- {selectedParticipantForBadge.sportType && (
- <p className="text-[11px] text-blue-600 font-bold mt-0.5">
- {selectedParticipantForBadge.sportType}
- </p>
- )}
- </div>
- </div>
+            {/* Big Prominent QR Code */}
+            <div className="flex-1 flex items-center justify-center pt-2 pb-1 px-4">
+              <div className="w-40 h-40 bg-white p-2.5 rounded-xl border-2 border-slate-200 shadow-sm flex items-center justify-center">
+                <img
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(selectedParticipantForBadge.id)}`}
+                  alt="Badge QR Code"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            </div>
 
- {/* High Contrast 300DPI QR Code & ID Footer */}
- <div className="p-3 bg-slate-50 border-t border-slate-200 flex flex-col items-center justify-center">
- <div className="w-20 h-20 bg-white p-1.5 rounded border border-slate-300 shadow-xs flex items-center justify-center">
- <img
- src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(selectedParticipantForBadge.id)}`}
- alt="Badge QR Code"
- className="w-full h-full object-contain"
- />
- </div>
- <span className="font-mono text-[11px] font-bold text-slate-700 mt-1">
- ID: #{selectedParticipantForBadge.id.padStart(6, '0')}
- </span>
- </div>
+            {/* Under QR: Participant Name and Details */}
+            <div className="px-4 pb-3 text-center space-y-1.5">
+              <h3 className="text-base font-black text-slate-900 leading-tight truncate">
+                {selectedParticipantForBadge.fullName}
+              </h3>
+              <div className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-600">
+                <span>{selectedParticipantForBadge.region || 'Uzbekistan Team'}</span>
+                {selectedParticipantForBadge.sportType && (
+                  <>
+                    <span>•</span>
+                    <span className="text-blue-600 font-bold">{selectedParticipantForBadge.sportType}</span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Footer with Logo instead of ID */}
+            <div className="py-3 px-4 bg-slate-50 border-t border-slate-200 flex items-center justify-center">
+              <img src={logo} alt="President Olimp" className="h-7 w-auto object-contain" />
+            </div>
  </div>
  </div>
 

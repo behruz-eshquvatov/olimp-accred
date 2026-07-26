@@ -1,6 +1,6 @@
 import { Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { LogOut, LayoutDashboard, Users, QrCode, Settings, MapPin, Tag, FileText, ShieldCheck } from 'lucide-react';
+import { LogOut, LayoutDashboard, Users, Settings, MapPin, Tag, FileText, ShieldCheck, Radio } from 'lucide-react';
 import { useState } from 'react';
 import logo from '../assets/logo.png'
 
@@ -24,7 +24,7 @@ export default function DashboardLayout() {
     const navItems = [
         { name: 'Dashboard', icon: LayoutDashboard, path: '/dashboard' },
         { name: 'Participants', icon: Users, path: '/participants' },
-        { name: 'Scanner', icon: QrCode, path: '/scanner' },
+        { name: 'Live Scanners', icon: Radio, path: '/scanner' },
         ...(isSuperAdmin ? [
             { name: 'Zones', icon: MapPin, path: '/zones' },
             { name: 'Reports', icon: FileText, path: '/reports' },

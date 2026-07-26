@@ -18,4 +18,11 @@ export class DashboardController {
   async getStats() {
     return this.dashboardService.getStats();
   }
+
+  @Get('scanners')
+  @Roles('SUPER_ADMIN', 'OPERATOR', 'ZONE_MANAGER')
+  @ApiOperation({ summary: 'Get real-time live mobile scanners monitoring list from PostgreSQL' })
+  async getScanners() {
+    return this.dashboardService.getScanners();
+  }
 }
