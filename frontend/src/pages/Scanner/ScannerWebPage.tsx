@@ -157,12 +157,12 @@ export default function ScannerWebPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
-                <th className="py-3.5 px-6">Scanner Device</th>
-                <th className="py-3.5 px-6">Assigned Zone</th>
-                <th className="py-3.5 px-6">Field Operator</th>
-                <th className="py-3.5 px-6">Recent Activity</th>
-                <th className="py-3.5 px-6 text-center">Scans Today</th>
-                <th className="py-3.5 px-6 text-right">Status</th>
+                <th className="py-3.5 px-6 whitespace-nowrap">Scanner Device</th>
+                <th className="py-3.5 px-6 whitespace-nowrap">Assigned Zone</th>
+                <th className="py-3.5 px-6 whitespace-nowrap">Field Operator</th>
+                <th className="py-3.5 px-6 whitespace-nowrap">Recent Activity</th>
+                <th className="py-3.5 px-6 whitespace-nowrap text-center">Scans Today</th>
+                <th className="py-3.5 px-6 whitespace-nowrap text-right">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 text-sm">
@@ -183,7 +183,7 @@ export default function ScannerWebPage() {
                 filteredScanners.map((s) => (
                   <tr key={s.id} className="hover:bg-slate-50/70 transition-colors">
                     {/* Device Info */}
-                    <td className="py-4 px-6 font-bold text-slate-900">
+                    <td className="py-4 px-6 font-bold text-slate-900 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shadow-2xs shrink-0">
                           <Smartphone className="w-5 h-5" />
@@ -193,7 +193,7 @@ export default function ScannerWebPage() {
                     </td>
 
                     {/* Assigned Zone */}
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-6 whitespace-nowrap">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-extrabold bg-slate-100 text-slate-800 border border-slate-200/80 shadow-2xs">
                         <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                         {s.zone.name}
@@ -201,7 +201,7 @@ export default function ScannerWebPage() {
                     </td>
 
                     {/* Who is working (Operator) */}
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-6 whitespace-nowrap">
                       {s.operator.username === '--' ? (
                         <span className="text-xs font-mono text-slate-400 italic">-- (No active operator)</span>
                       ) : (
@@ -215,8 +215,8 @@ export default function ScannerWebPage() {
                     </td>
 
                     {/* Recent Activity */}
-                    <td className="py-4 px-6">
-                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 max-w-xs">
+                    <td className="py-4 px-6 whitespace-nowrap">
+                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 min-w-max">
                         <div className="text-xs font-bold text-slate-800 truncate flex items-center gap-1.5">
                           {s.lastScan.status === 'GRANTED' ? (
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -235,14 +235,14 @@ export default function ScannerWebPage() {
                     </td>
 
                     {/* Scans Today */}
-                    <td className="py-4 px-6 text-center">
+                    <td className="py-4 px-6 whitespace-nowrap text-center">
                       <span className="inline-block px-3 py-1 rounded-md text-sm font-black font-mono bg-blue-50 text-blue-700 border border-blue-200">
                         {s.totalToday}
                       </span>
                     </td>
 
                     {/* Status & Telemetry */}
-                    <td className="py-4 px-6 text-right">
+                    <td className="py-4 px-6 whitespace-nowrap text-right">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                         {s.status}
