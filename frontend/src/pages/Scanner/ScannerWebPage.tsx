@@ -194,10 +194,10 @@ export default function ScannerWebPage() {
 
                     {/* Assigned Zone */}
                     <td className="py-4 px-6 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-extrabold bg-slate-100 text-slate-800 border border-slate-200/80 shadow-2xs">
+                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
                         <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                         {s.zone.name}
-                      </span>
+                      </div>
                     </td>
 
                     {/* Who is working (Operator) */}
@@ -216,7 +216,7 @@ export default function ScannerWebPage() {
 
                     {/* Recent Activity */}
                     <td className="py-4 px-6 whitespace-nowrap">
-                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 w-full max-w-[340px]">
+                      <div className="w-full max-w-[340px]">
                         <div className="text-xs font-bold text-slate-800 truncate flex items-center gap-1.5">
                           {s.lastScan.status === 'GRANTED' ? (
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -236,7 +236,7 @@ export default function ScannerWebPage() {
 
                     {/* Scans Today */}
                     <td className="py-4 px-6 whitespace-nowrap text-center">
-                      <span className="inline-block px-3 py-1 rounded-md text-sm font-black font-mono bg-blue-50 text-blue-700 border border-blue-200">
+                      <span className="text-sm font-black font-mono text-slate-900">
                         {s.totalToday}
                       </span>
                     </td>
