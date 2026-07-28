@@ -241,10 +241,18 @@ export default function ScannerWebPage() {
                       </span>
                     </td>
 
-                    {/* Status & Telemetry */}
+                    {/* Status */}
                     <td className="py-4 px-6 whitespace-nowrap text-right">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
+                        s.status === 'ONLINE' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
+                        s.status === 'IDLE' ? 'bg-amber-100 text-amber-800 border-amber-200' :
+                        'bg-slate-100 text-slate-700 border-slate-200'
+                      }`}>
+                        <span className={`w-2 h-2 rounded-full ${
+                          s.status === 'ONLINE' ? 'bg-emerald-500 animate-pulse' :
+                          s.status === 'IDLE' ? 'bg-amber-500' :
+                          'bg-slate-400'
+                        }`} />
                         {s.status}
                       </span>
                     </td>
