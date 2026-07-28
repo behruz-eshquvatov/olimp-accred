@@ -216,7 +216,7 @@ export default function ScannerWebPage() {
 
                     {/* Recent Activity */}
                     <td className="py-4 px-6 whitespace-nowrap">
-                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 min-w-max">
+                      <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 w-full max-w-[340px]">
                         <div className="text-xs font-bold text-slate-800 truncate flex items-center gap-1.5">
                           {s.lastScan.status === 'GRANTED' ? (
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
