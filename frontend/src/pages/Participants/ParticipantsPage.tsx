@@ -14,6 +14,10 @@ import {
   UserCheck,
   ShieldAlert,
   QrCode,
+  Edit,
+  Trash2,
+  Ban,
+  Check,
 } from "lucide-react";
 import api from "../../api/api";
 import { getCategoryBadgeStyle } from "../../lib/utils";
@@ -68,6 +72,13 @@ export default function ParticipantsPage() {
   const [selectedParticipantForBadge, setSelectedParticipantForBadge] =
     useState<Participant | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
+
+  // Edit / Delete States
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedParticipantForEdit, setSelectedParticipantForEdit] = useState<Participant | null>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [selectedParticipantForDelete, setSelectedParticipantForDelete] = useState<Participant | null>(null);
+  const [statusLoadingMap, setStatusLoadingMap] = useState<Record<string, boolean>>({});
 
   // Add Participant Form State
   const [fullName, setFullName] = useState("");
@@ -185,6 +196,75 @@ export default function ParticipantsPage() {
     setPhone("");
     setSportType("");
     setRegion("");
+  };
+
+  const openEditModal = (p: Participant) => {
+    setSelectedParticipantForEdit(p);
+    setFullName(p.fullName);
+    setCategoryId(p.categoryId);
+    setPinfl(p.pinfl || "");
+    setDocumentNum(p.documentNum || "");
+    setPhone(p.phone || "");
+    setSportType(p.sportType || "");
+    setRegion(p.region || "");
+    setIsEditModalOpen(true);
+  };
+
+  const handleEditParticipant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedParticipantForEdit || !fullName || !categoryId) return;
+
+    setSubmitting(true);
+    const payload = {
+      fullName,
+      categoryId,
+      pinfl: pinfl || undefined,
+      documentNum: documentNum || undefined,
+      phone: phone || undefined,
+      sportType: sportType || undefined,
+      region: region || undefined,
+    };
+
+    try {
+      await api.patch(`/participants/${selectedParticipantForEdit.id}`, payload);
+      fetchParticipants();
+      setIsEditModalOpen(false);
+      setSelectedParticipantForEdit(null);
+      resetAddForm();
+    } catch (err: any) {
+      console.error("Failed to edit participant", err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggleStatus = async (p: Participant) => {
+    setStatusLoadingMap(prev => ({ ...prev, [p.id]: true }));
+    const newStatus = p.status === 'BLOCKED' ? 'ACTIVE' : 'BLOCKED';
+    try {
+      await api.patch(`/participants/${p.id}`, { status: newStatus });
+      fetchParticipants();
+    } catch (err) {
+      console.error("Failed to toggle status", err);
+    } finally {
+      setStatusLoadingMap(prev => ({ ...prev, [p.id]: false }));
+    }
+  };
+
+  const handleDeleteParticipant = async () => {
+    if (!selectedParticipantForDelete) return;
+    setSubmitting(true);
+    try {
+      await api.delete(`/participants/${selectedParticipantForDelete.id}`);
+      fetchParticipants();
+      setIsDeleteDialogOpen(false);
+      setSelectedParticipantForDelete(null);
+    } catch (err) {
+      console.error("Failed to delete participant", err);
+      alert("Failed to delete. They might have logs associated with them that cannot be deleted.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -365,8 +445,8 @@ export default function ParticipantsPage() {
                   <th className="px-6 py-3.5">Category</th>
                   <th className="px-6 py-3.5">PINFL / Doc №</th>
                   <th className="px-6 py-3.5">Region / Sport</th>
-                  <th className="px-6 py-3.5">Status</th>
-                  <th className="pr-8 sm:pr-10 pl-6 py-3.5 text-right">Date</th>
+                  <th className="px-6 py-4 font-bold">Status</th>
+                  <th className="pr-8 sm:pr-10 pl-6 py-4 font-bold text-right">Actions / Date</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 ">
@@ -427,11 +507,43 @@ export default function ParticipantsPage() {
                       )}
                     </td>
                     <td className="pr-8 sm:pr-10 pl-6 py-4 text-right text-xs text-slate-400">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-slate-400 hover:text-blue-600 hover:bg-blue-50"
+                          onClick={() => openEditModal(p)}
+                          title="Edit Participant"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className={`h-8 w-8 ${p.status === 'BLOCKED' ? 'text-emerald-500 hover:bg-emerald-50' : 'text-amber-500 hover:bg-amber-50'}`}
+                          onClick={() => handleToggleStatus(p)}
+                          disabled={statusLoadingMap[p.id]}
+                          title={p.status === 'BLOCKED' ? 'Unblock Participant' : 'Block Participant'}
+                        >
+                          {statusLoadingMap[p.id] ? <Loader2 className="w-4 h-4 animate-spin" /> : p.status === 'BLOCKED' ? <Check className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                          onClick={() => {
+                            setSelectedParticipantForDelete(p);
+                            setIsDeleteDialogOpen(true);
+                          }}
+                          title="Delete Participant"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                        <div className="w-px h-4 bg-slate-200 mx-1"></div>
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-8 px-2 text-xs flex items-center gap-1 border-blue-200 text-blue-600 hover:bg-blue-50 :bg-blue-950"
+                          className="h-8 px-2 text-xs flex items-center gap-1 border-blue-200 text-blue-600 hover:bg-blue-50"
                           onClick={() => {
                             setSelectedParticipantForBadge(p);
                             setIsBadgeModalOpen(true);
@@ -440,9 +552,6 @@ export default function ParticipantsPage() {
                         >
                           <QrCode className="w-3.5 h-3.5" /> Badge
                         </Button>
-                        <span>
-                          {p.createdAt ? p.createdAt.split("T")[0] : "-"}
-                        </span>
                       </div>
                     </td>
                   </tr>
@@ -598,11 +707,11 @@ export default function ParticipantsPage() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                 <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
-                Import from Excel / CSV file
+                Import via Excel/CSV
               </h3>
               <button
                 onClick={() => setIsImportModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 :text-slate-200"
+                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
               >
                 ✕
               </button>
@@ -624,7 +733,6 @@ export default function ParticipantsPage() {
                 <span>{importResult.error}</span>
               </div>
             )}
-
             <form onSubmit={handleImportSubmit} className="space-y-4">
               <div className="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-blue-500 transition-colors">
                 <Upload className="w-10 h-10 mx-auto text-slate-400 mb-2" />
@@ -803,6 +911,164 @@ export default function ParticipantsPage() {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Edit Participant Modal */}
+      {isEditModalOpen && selectedParticipantForEdit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <Edit className="w-5 h-5 text-blue-600" />
+                Edit Participant
+              </h3>
+              <button
+                onClick={() => setIsEditModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleEditParticipant} className="space-y-3">
+              <div>
+                <Label htmlFor="epFullName">Full Name *</Label>
+                <Input
+                  id="epFullName"
+                  placeholder="e.g. Alisher Navoiy"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="epCategory">Category *</Label>
+                <select
+                  id="epCategory"
+                  value={categoryId}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                  className="w-full h-10 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:outline-none"
+                  required
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="epPinfl">PINFL</Label>
+                  <Input
+                    id="epPinfl"
+                    placeholder="14 digits"
+                    value={pinfl}
+                    onChange={(e) => setPinfl(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="epDoc">Document №</Label>
+                  <Input
+                    id="epDoc"
+                    placeholder="Passport / ID"
+                    value={documentNum}
+                    onChange={(e) => setDocumentNum(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="epRegion">Region</Label>
+                  <Input
+                    id="epRegion"
+                    placeholder="e.g. Samarkand"
+                    value={region}
+                    onChange={(e) => setRegion(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="epSport">Sport Type</Label>
+                  <Input
+                    id="epSport"
+                    placeholder="e.g. Kurash"
+                    value={sportType}
+                    onChange={(e) => setSportType(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="epPhone">Phone</Label>
+                <Input
+                  id="epPhone"
+                  placeholder="+998 90 123 45 67"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3 border-t border-slate-100 ">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsEditModalOpen(false)}
+                  disabled={submitting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                  disabled={submitting}
+                >
+                  {submitting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    "Save Changes"
+                  )}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {isDeleteDialogOpen && selectedParticipantForDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center gap-3 text-red-600">
+              <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <h3 className="text-lg font-bold">Delete Participant</h3>
+            </div>
+            
+            <p className="text-sm text-slate-600">
+              Are you sure you want to permanently delete <strong className="text-slate-900">{selectedParticipantForDelete.fullName}</strong>? This action cannot be undone and will remove any associated logs.
+            </p>
+
+            <div className="flex justify-end gap-3 pt-3">
+              <Button
+                variant="outline"
+                onClick={() => setIsDeleteDialogOpen(false)}
+                disabled={submitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="bg-red-600 hover:bg-red-700 text-white"
+                onClick={handleDeleteParticipant}
+                disabled={submitting}
+              >
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Delete"}
+              </Button>
+            </div>
           </div>
         </div>
       )}

@@ -52,10 +52,11 @@ export class ParticipantsService {
   }
 
   async remove(id: string) {
-    // Soft delete / Block
-    return this.prisma.participant.update({
-      where: { id },
-      data: { status: 'BLOCKED' },
+    // Hard delete participant and their related logs
+    return this.prisma.$transaction(async (tx) => {
+      await tx.accessLog.deleteMany({ where: { participantId: id } });
+      await tx.mealLog.deleteMany({ where: { participantId: id } });
+      return tx.participant.delete({ where: { id } });
     });
   }
 
