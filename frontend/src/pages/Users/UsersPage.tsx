@@ -1,143 +1,98 @@
 import { useState, useEffect } from 'react';
 import { 
-  Users, UserPlus, CheckCircle, Search, Loader2, 
-  Radio, Smartphone, MapPin, UserCheck, Activity, RefreshCw, 
-  CheckCircle2, AlertTriangle 
+  Users, Search, Loader2, Smartphone, Monitor, MapPin, Edit, Trash2, Key, AlertTriangle, ArrowUpDown
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import { Label } from '../../components/ui/label';
 import { Card, CardContent } from '../../components/ui/card';
 import api from '../../api/api';
+import { useAuthStore } from '../../store/authStore';
 
 export interface SystemUser {
   id: string;
   username: string;
   fullName: string;
-  role: string; // 'SUPER_ADMIN' | 'OPERATOR' | 'ZONE_MANAGER' | 'SCANNER_GUARD' | 'DINING_STAFF'
-  assignedZones?: string[];
+  role: string;
   status: 'ACTIVE' | 'INACTIVE';
-  lastLogin?: string;
-}
-
-export interface ScannerDevice {
-  id: string;
-  deviceId: string;
-  name: string;
-  zone: {
-    id: string;
-    name: string;
-    code: string;
-  };
-  operator: {
-    name: string;
-    username: string;
-    role: string;
-  };
-  status: 'ONLINE' | 'IDLE' | 'OFFLINE';
-  totalToday: number;
-  totalAllTime: number;
-  lastScan: {
-    text: string;
-    time: string;
-    status: 'GRANTED' | 'DENIED' | 'NORMAL';
-  };
+  isOnline?: boolean;
+  lastOnlineAt?: string;
+  clientType?: string;
+  currentZone?: { name: string; code: string };
+  createdAt?: string;
 }
 
 export default function UsersPage() {
-  const [activeTab, setActiveTab] = useState<'users' | 'scanners'>('users');
-
   const [users, setUsers] = useState<SystemUser[]>([]);
-  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+  
+  // Auth Store to check if current user is SUPER_ADMIN
+  const { user: currentUser } = useAuthStore();
+  const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
 
-  const [scanners, setScanners] = useState<ScannerDevice[]>([]);
-  const [loadingScanners, setLoadingScanners] = useState(true);
+  // Sorting
+  const [sortConfig, setSortConfig] = useState<{ key: keyof SystemUser; direction: 'asc' | 'desc' } | null>(null);
+
+  // Modals
+  const [selectedUser, setSelectedUser] = useState<SystemUser | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  // Form States
+  const [editForm, setEditForm] = useState({ fullName: '', username: '', roleId: '' });
+  const [passwordForm, setPasswordForm] = useState({ newPassword: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetchUsers();
-    fetchScanners();
-    const interval = setInterval(fetchScanners, 15000); // Auto-refresh scanners every 15s
+    const interval = setInterval(fetchUsers, 15000); // Auto-refresh presence every 15s
     return () => clearInterval(interval);
   }, []);
 
   const fetchUsers = async () => {
-    setLoadingUsers(true);
+    if (users.length === 0) setLoading(true);
     try {
       const response = await api.get('/auth/users');
-      if (response.data && Array.isArray(response.data)) {
-        setUsers(response.data);
-      } else {
-        const fallback = await api.get('/users');
-        if (fallback.data && Array.isArray(fallback.data)) {
-          setUsers(fallback.data);
-        }
-      }
+      setUsers(response.data);
     } catch (err) {
-      console.error('Failed to fetch system users from database:', err);
-      setUsers([]);
+      console.error('Failed to fetch system users:', err);
     } finally {
-      setLoadingUsers(false);
+      setLoading(false);
     }
   };
 
-  const fetchScanners = async () => {
-    // Only show loading if we have no scanners yet to prevent flicker during auto-refresh
-    if (scanners.length === 0) setLoadingScanners(true);
-    try {
-      const res = await api.get('/dashboard/scanners');
-      setScanners(res.data);
-    } catch (err) {
-      console.error('Failed to fetch scanner devices:', err);
-      // Fallback if backend endpoint is unavailable
-      setScanners([
-        {
-          id: '1',
-          deviceId: 'Gate_01',
-          name: 'Main Gate Terminal 1',
-          zone: { id: 'z1', name: 'Main Entrance Gate', code: 'GATE-01' },
-          operator: { name: 'Sardor Rahimov', username: '@operator1', role: 'Gate Security Officer' },
-          status: 'ONLINE',
-          totalToday: 142,
-          totalAllTime: 1850,
-          lastScan: { text: 'GRANTED [IN] — Islomov B. (Athlete)', time: '2 mins ago', status: 'GRANTED' },
-        },
-        {
-          id: '2',
-          deviceId: 'Dining_Scanner_01',
-          name: 'Dining Hall Scanner 1',
-          zone: { id: 'z2', name: 'Dining Hall & Catering', code: 'REST' },
-          operator: { name: 'Elena Vais', username: '@meal_staff', role: 'Catering Checkpoint Lead' },
-          status: 'ONLINE',
-          totalToday: 380,
-          totalAllTime: 4210,
-          lastScan: { text: 'SERVED MEAL [LUNCH] — Karimova A. (Coach)', time: '4 mins ago', status: 'GRANTED' },
-        },
-        {
-          id: '3',
-          deviceId: 'VIP_Scanner_01',
-          name: 'VIP Checkpoint Terminal',
-          zone: { id: 'z3', name: 'VIP & Presidium Zone', code: 'VIP-01' },
-          operator: { name: 'Jamshid Aliyev', username: '@zone_mgr', role: 'VIP Protocol Supervisor' },
-          status: 'ONLINE',
-          totalToday: 48,
-          totalAllTime: 620,
-          lastScan: { text: 'GRANTED [IN] — Usmonov D. (VIP Guest)', time: '12 mins ago', status: 'GRANTED' },
-        },
-        {
-          id: '4',
-          deviceId: 'Press_Scanner_01',
-          name: 'Press Center Terminal',
-          zone: { id: 'z4', name: 'Media & Press Center', code: 'MPC' },
-          operator: { name: 'Aziza Karimova', username: '@press_staff', role: 'Media Accreditation Officer' },
-          status: 'ONLINE',
-          totalToday: 95,
-          totalAllTime: 940,
-          lastScan: { text: 'GRANTED [IN] — Abdullayev R. (Media)', time: '18 mins ago', status: 'GRANTED' },
-        },
-      ]);
-    } finally {
-      setLoadingScanners(false);
+
+
+  const handleSort = (key: keyof SystemUser) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
     }
+    setSortConfig({ key, direction });
+  };
+
+  const getSortedUsers = (filteredUsers: SystemUser[]) => {
+    if (!sortConfig) return filteredUsers;
+    return [...filteredUsers].sort((a, b) => {
+      let aVal: any = a[sortConfig.key];
+      let bVal: any = b[sortConfig.key];
+      
+      // Handle nested or special fields
+      if (sortConfig.key === 'isOnline') {
+        aVal = a.isOnline ? 1 : 0;
+        bVal = b.isOnline ? 1 : 0;
+      }
+      
+      if (aVal === undefined) return 1;
+      if (bVal === undefined) return -1;
+      
+      if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+      if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+      return 0;
+    });
   };
 
   const filteredUsers = users.filter(
@@ -147,260 +102,321 @@ export default function UsersPage() {
       u.role.toLowerCase().includes(search.toLowerCase())
   );
 
-  const filteredScanners = scanners.filter((s) =>
-    s.name.toLowerCase().includes(search.toLowerCase()) ||
-    s.deviceId.toLowerCase().includes(search.toLowerCase()) ||
-    s.zone.name.toLowerCase().includes(search.toLowerCase()) ||
-    s.operator.name.toLowerCase().includes(search.toLowerCase()) ||
-    s.operator.username.toLowerCase().includes(search.toLowerCase())
-  );
+  const sortedUsers = getSortedUsers(filteredUsers);
+
+  // Actions
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      await api.patch(`/auth/users/${selectedUser.id}`, editForm);
+      await fetchUsers();
+      setIsEditModalOpen(false);
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to update user');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedUser) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      await api.patch(`/auth/users/${selectedUser.id}/password`, passwordForm);
+      setIsPasswordModalOpen(false);
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to change password');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteUser = async () => {
+    if (!selectedUser) return;
+    setSubmitting(true);
+    try {
+      await api.delete(`/auth/users/${selectedUser.id}`);
+      setUsers(users.filter(u => u.id !== selectedUser.id));
+      setIsDeleteModalOpen(false);
+    } catch (err: any) {
+      console.error(err);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const formatLastOnline = (dateStr?: string) => {
+    if (!dateStr) return 'Never';
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diff = Math.floor((now.getTime() - date.getTime()) / 60000); // diff in minutes
+    if (diff < 1) return 'Just now';
+    if (diff < 60) return `${diff} mins ago`;
+    if (diff < 1440) return `${Math.floor(diff/60)} hours ago`;
+    return date.toLocaleDateString();
+  };
 
   return (
-    <div className="space-y-6 text-slate-900 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
+    <div className="space-y-6">
+      {/* Header section */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight font-heading text-slate-900 flex items-center gap-2">
-            <Users className="w-6 h-6 text-blue-600" />
-            Users & Scanners
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
+            <Users className="w-7 h-7 text-blue-600" />
+            System Personnel
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Manage system operators, admins, and monitor live physical scanner terminals
+            Manage system administrators, operators, and field staff.
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {activeTab === 'scanners' && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={fetchScanners}
-              disabled={loadingScanners}
-              className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-bold flex items-center gap-1.5"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingScanners ? 'animate-spin text-blue-600' : ''}`} />
-              Refresh
-            </Button>
-          )}
-          {activeTab === 'users' && (
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2 text-xs font-bold">
-              <UserPlus className="w-4 h-4" /> Add New Employee
-            </Button>
-          )}
+      </div>
+
+      {/* Search */}
+      <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Input
+            type="text"
+            placeholder="Search users by name, username or role..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9 bg-white"
+          />
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-6 border-b border-slate-200">
-        <button
-          onClick={() => setActiveTab('users')}
-          className={`pb-3 text-sm font-bold border-b-2 transition-colors ${
-            activeTab === 'users' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4" />
-            System Personnel
-          </div>
-        </button>
-        <button
-          onClick={() => setActiveTab('scanners')}
-          className={`pb-3 text-sm font-bold border-b-2 transition-colors ${
-            activeTab === 'scanners' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <Radio className={`w-4 h-4 ${activeTab === 'scanners' ? 'animate-pulse text-blue-600' : ''}`} />
-            Live Scanners
-          </div>
-        </button>
-      </div>
-
-      {/* Filter Bar */}
-      <Card className="border border-slate-200 bg-white shadow-sm">
-        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-            <Input
-              placeholder={`Search ${activeTab === 'users' ? 'by name, username or role...' : 'scanners, zones, or field operators...'}`}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-10 text-xs bg-slate-50 border-slate-200"
-            />
-          </div>
-          {activeTab === 'scanners' && (
-            <div className="text-xs font-semibold text-slate-500">
-              Showing <span className="font-bold text-slate-900">{filteredScanners.length}</span> active terminals
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Tab Content */}
-      <Card className="border border-slate-200 bg-white shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          {activeTab === 'users' ? (
-            <table className="w-full text-xs text-left text-slate-600 border-collapse">
-              <thead className="bg-slate-50 text-slate-700 font-semibold uppercase text-[11px] border-b border-slate-200">
+      {/* Users Table */}
+      <Card className="border-slate-200 shadow-sm overflow-hidden">
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-medium">
                 <tr>
-                  <th className="px-6 py-3.5 whitespace-nowrap">Full Name / Username</th>
-                  <th className="px-6 py-3.5 whitespace-nowrap">System Role (RBAC)</th>
-                  <th className="px-6 py-3.5 whitespace-nowrap">Assigned Zones</th>
-                  <th className="px-6 py-3.5 whitespace-nowrap">Status</th>
-                  <th className="px-6 py-3.5 whitespace-nowrap text-right">Last Login</th>
+                  <th 
+                    className="px-6 py-4 cursor-pointer hover:bg-slate-100 transition-colors"
+                    onClick={() => handleSort('fullName')}
+                  >
+                    <div className="flex items-center gap-1">User <ArrowUpDown className="w-3 h-3 text-slate-400" /></div>
+                  </th>
+                  <th 
+                    className="px-6 py-4 cursor-pointer hover:bg-slate-100 transition-colors"
+                    onClick={() => handleSort('role')}
+                  >
+                    <div className="flex items-center gap-1">Role <ArrowUpDown className="w-3 h-3 text-slate-400" /></div>
+                  </th>
+                  <th 
+                    className="px-6 py-4 cursor-pointer hover:bg-slate-100 transition-colors"
+                    onClick={() => handleSort('isOnline')}
+                  >
+                    <div className="flex items-center gap-1">Status & Platform <ArrowUpDown className="w-3 h-3 text-slate-400" /></div>
+                  </th>
+                  <th className="px-6 py-4">Location</th>
+                  <th className="px-6 py-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {loadingUsers ? (
+                {loading && users.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center">
-                      <Loader2 className="w-6 h-6 animate-spin text-blue-600 mx-auto" />
+                    <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                        Loading personnel data...
+                      </div>
                     </td>
                   </tr>
-                ) : filteredUsers.length === 0 ? (
+                ) : sortedUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center text-slate-400 font-mono text-xs">
-                      No system users found in database (-- / --)
+                    <td colSpan={5} className="px-6 py-12 text-center text-slate-500">
+                      No users found matching your search.
                     </td>
                   </tr>
                 ) : (
-                  filteredUsers.map((u) => (
-                    <tr key={u.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="px-6 py-4 font-bold text-slate-900 whitespace-nowrap">
-                        <div>
-                          <div>{u.fullName}</div>
-                          <div className="text-xs font-mono font-normal text-blue-600">@{u.username}</div>
+                  sortedUsers.map((user) => (
+                    <tr key={user.id} className="hover:bg-slate-50/50 transition-colors bg-white">
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-slate-900">{user.fullName}</span>
+                          <span className="text-xs text-slate-500">{user.username}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="px-2.5 py-1 rounded-md text-[10px] font-extrabold uppercase bg-slate-100 text-slate-800 border border-slate-200">
-                          {u.role}
+                      <td className="px-6 py-4">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
+                          {user.role}
                         </span>
                       </td>
-                      <td className="px-6 py-4 font-medium text-slate-700 whitespace-nowrap">
-                        {u.assignedZones ? u.assignedZones.join(', ') : 'All Zones Access'}
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-2">
+                          {user.isOnline ? (
+                            <span className="flex items-center gap-1.5 text-emerald-600 text-xs font-medium">
+                              <span className="relative flex h-2 w-2">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                              </span>
+                              Online
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-500">
+                              Offline ({formatLastOnline(user.lastOnlineAt)})
+                            </span>
+                          )}
+                          <span className="text-slate-300">|</span>
+                          {user.clientType === 'MOBILE' ? (
+                            <span title="Mobile App"><Smartphone className="w-4 h-4 text-slate-500" /></span>
+                          ) : (
+                            <span title="Web Dashboard"><Monitor className="w-4 h-4 text-slate-500" /></span>
+                          )}
+                        </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                          <CheckCircle className="w-3 h-3 text-emerald-600" /> ACTIVE
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-right font-mono text-slate-400 whitespace-nowrap">{u.lastLogin || '-'}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          ) : (
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
-                  <th className="py-3.5 px-6 whitespace-nowrap">Scanner Device</th>
-                  <th className="py-3.5 px-6 whitespace-nowrap">Assigned Zone</th>
-                  <th className="py-3.5 px-6 whitespace-nowrap">Field Operator</th>
-                  <th className="py-3.5 px-6 whitespace-nowrap">Recent Activity</th>
-                  <th className="py-3.5 px-6 whitespace-nowrap text-center">Scans Today</th>
-                  <th className="py-3.5 px-6 whitespace-nowrap text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-sm">
-                {loadingScanners && scanners.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-500 font-medium">
-                      <RefreshCw className="w-6 h-6 animate-spin text-blue-600 mx-auto mb-2" />
-                      Loading real-time scanner telemetry from PostgreSQL...
-                    </td>
-                  </tr>
-                ) : filteredScanners.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-12 text-center text-slate-400 font-mono text-xs">
-                      No active scanner devices matched your query (-- / --)
-                    </td>
-                  </tr>
-                ) : (
-                  filteredScanners.map((s) => (
-                    <tr key={s.id} className="hover:bg-slate-50/70 transition-colors">
-                      {/* Device Info */}
-                      <td className="py-4 px-6 font-bold text-slate-900 whitespace-nowrap">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shadow-2xs shrink-0">
-                            <Smartphone className="w-5 h-5" />
+                      <td className="px-6 py-4">
+                        {user.isOnline && user.clientType === 'MOBILE' && user.currentZone ? (
+                          <div className="flex items-center gap-1 text-xs font-medium text-slate-700 bg-slate-100 px-2 py-1 rounded w-fit border border-slate-200">
+                            <MapPin className="w-3 h-3 text-blue-600" />
+                            {user.currentZone.name}
                           </div>
-                          <div className="text-sm font-extrabold text-slate-900">{s.name}</div>
-                        </div>
-                      </td>
-
-                      {/* Assigned Zone */}
-                      <td className="py-4 px-6 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
-                          <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                          {s.zone.name}
-                        </div>
-                      </td>
-
-                      {/* Who is working (Operator) */}
-                      <td className="py-4 px-6 whitespace-nowrap">
-                        {s.operator.username === '--' ? (
-                          <span className="text-xs font-mono text-slate-400 italic">-- (No active operator)</span>
                         ) : (
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-100 shrink-0">
-                              <UserCheck className="w-4 h-4" />
-                            </div>
-                            <div className="font-bold text-slate-900 text-xs">{s.operator.name}</div>
-                          </div>
+                          <span className="text-xs text-slate-400">-</span>
                         )}
                       </td>
-
-                      {/* Recent Activity */}
-                      <td className="py-4 px-6 whitespace-nowrap">
-                        <div className="w-full max-w-[340px]">
-                          <div className="text-xs font-bold text-slate-800 truncate flex items-center gap-1.5">
-                            {s.lastScan.status === 'GRANTED' ? (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                            ) : s.lastScan.status === 'DENIED' ? (
-                              <AlertTriangle className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                            ) : (
-                              <Activity className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            )}
-                            <span className="truncate">{s.lastScan.text}</span>
+                      <td className="px-6 py-4 text-right">
+                        {isSuperAdmin ? (
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => {
+                                setSelectedUser(user);
+                                setEditForm({ fullName: user.fullName, username: user.username, roleId: user.role });
+                                setIsEditModalOpen(true);
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                              title="Edit Details"
+                            >
+                              <Edit className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedUser(user);
+                                setPasswordForm({ newPassword: '' });
+                                setIsPasswordModalOpen(true);
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded transition-colors"
+                              title="Change Password"
+                            >
+                              <Key className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedUser(user);
+                                setIsDeleteModalOpen(true);
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                              title="Delete User"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </div>
-                          <div className="text-[10px] font-mono font-bold text-slate-400 mt-1 flex items-center justify-between">
-                            <span>Last scan activity</span>
-                            <span className="text-slate-600">{s.lastScan.time}</span>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Scans Today */}
-                      <td className="py-4 px-6 whitespace-nowrap text-center">
-                        <span className="text-sm font-black font-mono text-slate-900">
-                          {s.totalToday}
-                        </span>
-                      </td>
-
-                      {/* Status */}
-                      <td className="py-4 px-6 whitespace-nowrap text-right">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
-                          s.status === 'ONLINE' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' :
-                          s.status === 'IDLE' ? 'bg-amber-100 text-amber-800 border-amber-200' :
-                          'bg-slate-100 text-slate-700 border-slate-200'
-                        }`}>
-                          <span className={`w-2 h-2 rounded-full ${
-                            s.status === 'ONLINE' ? 'bg-emerald-500 animate-pulse' :
-                            s.status === 'IDLE' ? 'bg-amber-500' :
-                            'bg-slate-400'
-                          }`} />
-                          {s.status}
-                        </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">Read Only</span>
+                        )}
                       </td>
                     </tr>
                   ))
                 )}
               </tbody>
             </table>
-          )}
-        </div>
+          </div>
+        </CardContent>
       </Card>
+
+      {/* Edit Modal */}
+      {isEditModalOpen && selectedUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-lg font-bold text-slate-900">Edit User Details</h3>
+              <button onClick={() => setIsEditModalOpen(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+            </div>
+            {error && <div className="p-3 bg-red-50 text-red-700 text-xs rounded-md">{error}</div>}
+            <form onSubmit={handleEditSubmit} className="space-y-4">
+              <div className="space-y-1">
+                <Label>Full Name</Label>
+                <Input 
+                  value={editForm.fullName} 
+                  onChange={e => setEditForm({...editForm, fullName: e.target.value})} 
+                  required 
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Username</Label>
+                <Input 
+                  value={editForm.username} 
+                  onChange={e => setEditForm({...editForm, username: e.target.value})} 
+                  required 
+                />
+              </div>
+              {/* If we had dynamic roles we would use a select here. For now we just show it as text or we could let them type the role name */}
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)}>Cancel</Button>
+                <Button type="submit" className="bg-blue-600 text-white" disabled={submitting}>
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Changes'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Password Modal */}
+      {isPasswordModalOpen && selectedUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <h3 className="text-lg font-bold text-slate-900 border-b pb-3">Reset Password</h3>
+            {error && <div className="p-3 bg-red-50 text-red-700 text-xs rounded-md">{error}</div>}
+            <form onSubmit={handlePasswordSubmit} className="space-y-4">
+              <div className="space-y-1">
+                <Label>New Password for {selectedUser.fullName}</Label>
+                <Input 
+                  type="password"
+                  value={passwordForm.newPassword} 
+                  onChange={e => setPasswordForm({newPassword: e.target.value})} 
+                  required 
+                  minLength={6}
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => setIsPasswordModalOpen(false)}>Cancel</Button>
+                <Button type="submit" className="bg-amber-600 hover:bg-amber-700 text-white" disabled={submitting}>
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Update Password'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {isDeleteModalOpen && selectedUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-xl max-w-sm w-full p-6 text-center">
+            <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle className="w-6 h-6 text-red-600" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 mb-2">Delete User</h3>
+            <p className="text-sm text-slate-500 mb-6">
+              Are you sure you want to delete <strong>{selectedUser.fullName}</strong>? This action cannot be undone.
+            </p>
+            <div className="flex gap-3 justify-center">
+              <Button variant="outline" onClick={() => setIsDeleteModalOpen(false)}>Cancel</Button>
+              <Button variant="destructive" onClick={handleDeleteUser} disabled={submitting}>
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Delete User'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

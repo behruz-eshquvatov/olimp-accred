@@ -18,6 +18,7 @@ import {
   Trash2,
   Ban,
   Check,
+  ArrowUpDown,
 } from "lucide-react";
 import api from "../../api/api";
 import { getCategoryBadgeStyle } from "../../lib/utils";
@@ -64,6 +65,9 @@ export default function ParticipantsPage() {
   const [page, setPage] = useState(1);
   const [take, setTake] = useState(10);
   const [hasMore, setHasMore] = useState(true);
+
+  // Sorting
+  const [sortConfig, setSortConfig] = useState<{ key: keyof Participant; direction: 'asc' | 'desc' } | null>(null);
 
   // Modal States
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -144,6 +148,33 @@ export default function ParticipantsPage() {
       setLoading(false);
     }
   };
+
+  const handleSort = (key: keyof Participant) => {
+    let direction: 'asc' | 'desc' = 'asc';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const sortedParticipants = [...participants].sort((a, b) => {
+    if (!sortConfig) return 0;
+    
+    let aVal: any = a[sortConfig.key];
+    let bVal: any = b[sortConfig.key];
+
+    if (sortConfig.key === 'categoryId') {
+      aVal = a.category?.name || '';
+      bVal = b.category?.name || '';
+    }
+
+    if (aVal === undefined || aVal === null) aVal = '';
+    if (bVal === undefined || bVal === null) bVal = '';
+
+    if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+    if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+    return 0;
+  });
 
   const handleCreateParticipant = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -428,29 +459,40 @@ export default function ParticipantsPage() {
           </div>
         </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
-          {loading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-            </div>
-          ) : participants.length === 0 ? (
-            <div className="text-center py-12 text-slate-500">
-              <Users className="w-10 h-10 mx-auto text-slate-300 mb-2" />
-              <p>No participants found</p>
-            </div>
-          ) : (
-            <table className="w-full text-sm text-left text-slate-600 ">
-              <thead className="text-xs uppercase bg-slate-100 text-slate-700 font-semibold border-b border-slate-200 ">
-                <tr>
-                  <th className="pl-8 sm:pl-10 pr-6 py-3.5">Full Name</th>
-                  <th className="px-6 py-3.5">Category</th>
-                  <th className="px-6 py-3.5">PINFL / Doc №</th>
-                  <th className="px-6 py-3.5">Region / Sport</th>
-                  <th className="px-6 py-4 font-bold">Status</th>
-                  <th className="pr-8 sm:pr-10 pl-6 py-4 font-bold text-right">Actions / Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 ">
-                {participants.map((p) => (
+                <table className="w-full text-sm text-left text-slate-600 ">
+                <thead className="text-xs uppercase bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th className="pl-8 sm:pl-10 pr-6 py-3.5 cursor-pointer hover:bg-slate-200 transition-colors" onClick={() => handleSort('fullName')}>
+                      <div className="flex items-center gap-1">Full Name <ArrowUpDown className="w-3 h-3 text-slate-400" /></div>
+                    </th>
+                    <th className="px-6 py-3.5 cursor-pointer hover:bg-slate-200 transition-colors" onClick={() => handleSort('categoryId')}>
+                      <div className="flex items-center gap-1">Category <ArrowUpDown className="w-3 h-3 text-slate-400" /></div>
+                    </th>
+                    <th className="px-6 py-3.5">PINFL / Doc №</th>
+                    <th className="px-6 py-3.5">Region / Sport</th>
+                    <th className="px-6 py-4 font-bold cursor-pointer hover:bg-slate-200 transition-colors" onClick={() => handleSort('status')}>
+                      <div className="flex items-center gap-1">Status <ArrowUpDown className="w-3 h-3 text-slate-400" /></div>
+                    </th>
+                    <th className="pr-8 sm:pr-10 pl-6 py-4 font-bold text-right">Actions / Date</th>
+                  </tr>
+                </thead>
+              <tbody className="divide-y divide-slate-100 ">
+                {loading && participants.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-16 text-center text-slate-500">
+                        <Loader2 className="w-6 h-6 animate-spin mx-auto text-blue-600 mb-2" />
+                        <p>Loading participants...</p>
+                      </td>
+                    </tr>
+                  ) : sortedParticipants.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="text-center py-12 text-slate-500">
+                        <Users className="w-10 h-10 mx-auto text-slate-300 mb-2" />
+                        <p>No participants found</p>
+                      </td>
+                    </tr>
+                  ) : (
+                    sortedParticipants.map((p) => (
                   <tr
                     key={p.id}
                     className="hover:bg-slate-50 :bg-slate-800/50 transition-colors"
@@ -555,10 +597,9 @@ export default function ParticipantsPage() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                )))}
               </tbody>
             </table>
-          )}
         </CardContent>
       </Card>
 

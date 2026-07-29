@@ -12,15 +12,20 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  username  String   @unique
-  password  String
-  fullName  String
-  roleId    String
-  role      Role     @relation(fields: [roleId], references: [id])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  accessLogs AccessLog[]
+  id            String      @id @default(uuid())
+  username      String      @unique
+  password      String
+  fullName      String
+  roleId        String
+  role          Role        @relation(fields: [roleId], references: [id])
+  lastOnlineAt  DateTime?
+  isOnline      Boolean     @default(false)
+  currentZoneId String?
+  currentZone   Zone?       @relation("UserCurrentZone", fields: [currentZoneId], references: [id])
+  clientType    String?     // "WEB", "MOBILE"
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  accessLogs    AccessLog[]
 }
 
 model Role {
@@ -70,6 +75,7 @@ model Zone {
   devices        Device[]
   allowedCats    Category[] @relation("CategoryZones")
   accessLogs     AccessLog[]
+  activeUsers    User[]     @relation("UserCurrentZone")
 }
 
 model Device {

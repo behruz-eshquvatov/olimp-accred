@@ -42,7 +42,10 @@ export class AuthService {
 
   async getUsers() {
     const users = await this.prisma.user.findMany({
-      include: { role: true },
+      include: { 
+        role: true,
+        currentZone: true
+      },
       orderBy: { createdAt: 'desc' },
     });
     return users.map(u => ({
@@ -51,7 +54,57 @@ export class AuthService {
       fullName: u.fullName,
       role: u.role?.name || 'OPERATOR',
       status: 'ACTIVE',
-      lastLogin: u.updatedAt ? new Date(u.updatedAt).toLocaleString() : undefined,
+      isOnline: u.isOnline,
+      lastOnlineAt: u.lastOnlineAt,
+      currentZone: u.currentZone,
+      clientType: u.clientType,
+      createdAt: u.createdAt,
     }));
+  }
+
+  async updateUser(id: string, data: any) {
+    const updateData: any = {};
+    if (data.fullName) updateData.fullName = data.fullName;
+    if (data.username) updateData.username = data.username;
+    if (data.roleId) updateData.roleId = data.roleId;
+
+    return this.prisma.user.update({
+      where: { id },
+      data: updateData,
+    });
+  }
+
+  async changePassword(id: string, newPassword: string) {
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    return this.prisma.user.update({
+      where: { id },
+      data: { password: hashedPassword },
+    });
+  }
+
+  async deleteUser(id: string) {
+    // First delete or unassign access logs if needed (we will just set them to null or they cascade)
+    // Actually in schema, AccessLog.scannedById is optional, but Prisma by default doesn't SetNull on delete unless specified.
+    // Let's manually set scannedById to null for any logs by this user so we don't lose the log itself.
+    await this.prisma.accessLog.updateMany({
+      where: { scannedById: id },
+      data: { scannedById: null }
+    });
+
+    return this.prisma.user.delete({
+      where: { id },
+    });
+  }
+
+  async updatePresence(id: string, data: { currentZoneId?: string; clientType?: string }) {
+    return this.prisma.user.update({
+      where: { id },
+      data: {
+        lastOnlineAt: new Date(),
+        isOnline: true,
+        currentZoneId: data.currentZoneId,
+        clientType: data.clientType,
+      }
+    });
   }
 }
