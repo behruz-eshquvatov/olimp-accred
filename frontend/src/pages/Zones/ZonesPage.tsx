@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, MapPin, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Plus, Search, MapPin, CheckCircle, XCircle, Loader2, Pencil, Trash2, AlertTriangle } from 'lucide-react';
 import api from '../../api/api';
 
 import { Button } from '../../components/ui/button';
@@ -31,6 +31,12 @@ export default function ZonesPage() {
  const [isModalOpen, setIsModalOpen] = useState(false);
  const [submitting, setSubmitting] = useState(false);
  const [error, setError] = useState('');
+
+ // Edit/Delete States
+ const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+ const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+ const [selectedZone, setSelectedZone] = useState<Zone | null>(null);
+ const [isDeleting, setIsDeleting] = useState(false);
 
  // Form State
  const [name, setName] = useState('');
@@ -91,39 +97,72 @@ export default function ZonesPage() {
  };
 
  try {
- const response = await api.post('/zones', newZoneData);
- const createdZone = response.data?.zone || response.data?.data || response.data;
- setZones((prev) => [
- {
- id: createdZone.id || String(Date.now()),
- name: createdZone.name || name,
- code: createdZone.code || code.toUpperCase(),
- description: createdZone.description || description,
- requiresCheckInOut: createdZone.requiresCheckInOut ?? requiresCheckInOut,
- active: true,
- createdAt: new Date().toISOString().split('T')[0],
- },
- ...prev,
- ]);
+ await api.post('/zones', newZoneData);
+ await fetchZones();
+ setIsModalOpen(false);
+ resetForm();
  } catch (err: any) {
- // Fallback for UI testing
- setZones((prev) => [
- {
- id: String(Date.now()),
+ setError(err.response?.data?.message || 'Failed to create zone');
+ } finally {
+ setSubmitting(false);
+ }
+ };
+
+ const handleEditZone = async (e: React.FormEvent) => {
+ e.preventDefault();
+ setError('');
+
+ if (!selectedZone) return;
+ if (!name || !code) {
+ setError('Zone Name and Code are required');
+ return;
+ }
+
+ setSubmitting(true);
+ const updateData = {
  name,
  code: code.toUpperCase(),
  description,
  requiresCheckInOut,
- active: true,
- createdAt: new Date().toISOString().split('T')[0],
- },
- ...prev,
- ]);
+ allowedCategoryIds,
+ };
+
+ try {
+ await api.patch(`/zones/${selectedZone.id}`, updateData);
+ await fetchZones();
+ setIsEditModalOpen(false);
+ resetForm();
+ } catch (err: any) {
+ setError(err.response?.data?.message || 'Failed to update zone');
  } finally {
  setSubmitting(false);
- setIsModalOpen(false);
- resetForm();
  }
+ };
+
+ const handleDeleteZone = async () => {
+ if (!selectedZone) return;
+ setIsDeleting(true);
+ try {
+ await api.delete(`/zones/${selectedZone.id}`);
+ setZones(zones.filter((z) => z.id !== selectedZone.id));
+ setIsDeleteModalOpen(false);
+ setSelectedZone(null);
+ } catch (err: any) {
+ console.error('Failed to delete zone:', err);
+ } finally {
+ setIsDeleting(false);
+ }
+ };
+
+ const openEditModal = (zone: Zone) => {
+ setSelectedZone(zone);
+ setName(zone.name);
+ setCode(zone.code);
+ setDescription(zone.description || '');
+ setRequiresCheckInOut(zone.requiresCheckInOut);
+ setAllowedCategoryIds(zone.allowedCats?.map(c => c.id) || []);
+ setError('');
+ setIsEditModalOpen(true);
  };
 
  const resetForm = () => {
@@ -133,6 +172,7 @@ export default function ZonesPage() {
  setRequiresCheckInOut(true);
  setAllowedCategoryIds([]);
  setError('');
+ setSelectedZone(null);
  };
 
  const filteredZones = zones.filter(
@@ -155,7 +195,10 @@ export default function ZonesPage() {
  </p>
  </div>
  <Button
- onClick={() => setIsModalOpen(true)}
+ onClick={() => {
+ resetForm();
+ setIsModalOpen(true);
+ }}
  className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm flex items-center gap-2"
  >
  <Plus className="w-4 h-4" />
@@ -164,7 +207,7 @@ export default function ZonesPage() {
  </div>
 
  {/* Search & Stats */}
- <div className="flex items-center justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 ">
+ <div className="flex items-center justify-between gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
  <div className="relative flex-1 max-w-md">
  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
  <Input
@@ -172,11 +215,11 @@ export default function ZonesPage() {
  placeholder="Search zones by name or code..."
  value={searchQuery}
  onChange={(e) => setSearchQuery(e.target.value)}
- className="pl-9 bg-white "
+ className="pl-9 bg-white"
  />
  </div>
  <div className="text-sm text-slate-500 hidden sm:block">
- Total Zones: <span className="font-semibold text-slate-900 ">{zones.length}</span>
+ Total Zones: <span className="font-semibold text-slate-900">{zones.length}</span>
  </div>
  </div>
 
@@ -188,13 +231,14 @@ export default function ZonesPage() {
  ) : (
  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
  {filteredZones.map((zone) => (
- <Card key={zone.id} className="hover:shadow-md transition-shadow border-slate-200 ">
+ <Card key={zone.id} className="hover:shadow-md transition-shadow border-slate-200 relative group">
  <CardHeader className="pb-3">
  <div className="flex items-center justify-between">
- <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 ">
+ <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
  {zone.code}
  </span>
- <span className="flex items-center text-xs text-slate-500">
+ <div className="flex items-center gap-2">
+ <span className="flex items-center text-xs text-slate-500 mr-2">
  {zone.active ? (
  <span className="flex items-center text-emerald-600 gap-1 font-medium">
  <CheckCircle className="w-3.5 h-3.5" /> Active
@@ -205,16 +249,35 @@ export default function ZonesPage() {
  </span>
  )}
  </span>
+ {/* Action Buttons */}
+ <button
+ onClick={() => openEditModal(zone)}
+ className="text-slate-400 hover:text-blue-600 transition-colors"
+ title="Edit Zone"
+ >
+ <Pencil className="w-4 h-4" />
+ </button>
+ <button
+ onClick={() => {
+ setSelectedZone(zone);
+ setIsDeleteModalOpen(true);
+ }}
+ className="text-slate-400 hover:text-red-600 transition-colors"
+ title="Delete Zone"
+ >
+ <Trash2 className="w-4 h-4" />
+ </button>
  </div>
- <CardTitle className="text-lg font-bold mt-2">{zone.name}</CardTitle>
- <CardDescription className="text-xs text-slate-500 line-clamp-2">
+ </div>
+ <CardTitle className="text-lg font-bold mt-2 pr-12">{zone.name}</CardTitle>
+ <CardDescription className="text-xs text-slate-500 line-clamp-2 min-h-[2.5rem]">
  {zone.description || 'No description provided.'}
  </CardDescription>
  </CardHeader>
  <CardContent className="pt-0 text-xs text-slate-500 space-y-2 border-t border-slate-100 mt-2">
  <div className="flex justify-between items-center pt-3">
  <span>Access Protocol:</span>
- <span className="font-medium text-slate-700 ">
+ <span className="font-medium text-slate-700">
  {zone.requiresCheckInOut ? 'IN/OUT Tracking' : 'Entry Scan Only'}
  </span>
  </div>
@@ -236,15 +299,21 @@ export default function ZonesPage() {
  </div>
  )}
 
- {/* Add Zone Modal */}
- {isModalOpen && (
+ {/* Add/Edit Zone Modal */}
+ {(isModalOpen || isEditModalOpen) && (
  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
  <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
- <h3 className="text-lg font-bold text-slate-900 ">Create New Zone</h3>
+ <h3 className="text-lg font-bold text-slate-900">
+ {isEditModalOpen ? 'Edit Zone' : 'Create New Zone'}
+ </h3>
  <button
- onClick={() => setIsModalOpen(false)}
- className="text-slate-400 hover:text-slate-600 :text-slate-200"
+ onClick={() => {
+ setIsModalOpen(false);
+ setIsEditModalOpen(false);
+ resetForm();
+ }}
+ className="text-slate-400 hover:text-slate-600"
  >
  ✕
  </button>
@@ -256,7 +325,7 @@ export default function ZonesPage() {
  </div>
  )}
 
- <form onSubmit={handleCreateZone} className="space-y-4">
+ <form onSubmit={isEditModalOpen ? handleEditZone : handleCreateZone} className="space-y-4">
  <div className="space-y-1">
  <Label htmlFor="zoneName">Zone Name *</Label>
  <Input
@@ -320,7 +389,7 @@ export default function ZonesPage() {
  className={`px-3 py-1 rounded-md text-xs font-medium border transition-colors ${
  allowedCategoryIds.includes(cat.id)
  ? 'bg-blue-600 text-white border-blue-600'
- : 'bg-slate-50 text-slate-700 border-slate-200 '
+ : 'bg-slate-50 text-slate-700 border-slate-200'
  }`}
  >
  {cat.name} ({cat.code})
@@ -332,20 +401,59 @@ export default function ZonesPage() {
  </div>
  </div>
 
- <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 ">
+ <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
  <Button
  type="button"
  variant="outline"
- onClick={() => setIsModalOpen(false)}
+ onClick={() => {
+ setIsModalOpen(false);
+ setIsEditModalOpen(false);
+ resetForm();
+ }}
  disabled={submitting}
  >
  Cancel
  </Button>
  <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white" disabled={submitting}>
- {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Zone'}
+ {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : isEditModalOpen ? 'Update Zone' : 'Save Zone'}
  </Button>
  </div>
  </form>
+ </div>
+ </div>
+ )}
+
+ {/* Delete Confirmation Modal */}
+ {isDeleteModalOpen && selectedZone && (
+ <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+ <div className="bg-white rounded-xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center">
+ <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+ <AlertTriangle className="w-6 h-6 text-red-600" />
+ </div>
+ <h3 className="text-lg font-bold text-slate-900 mb-2">Delete Zone</h3>
+ <p className="text-sm text-slate-500 mb-6">
+ Are you sure you want to delete <strong>{selectedZone.name}</strong>? This will also remove all historical access logs associated with this zone. This action cannot be undone.
+ </p>
+ <div className="flex gap-3 justify-center">
+ <Button
+ variant="outline"
+ onClick={() => {
+ setIsDeleteModalOpen(false);
+ setSelectedZone(null);
+ }}
+ disabled={isDeleting}
+ >
+ Cancel
+ </Button>
+ <Button
+ variant="destructive"
+ onClick={handleDeleteZone}
+ disabled={isDeleting}
+ className="bg-red-600 hover:bg-red-700 text-white"
+ >
+ {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Delete'}
+ </Button>
+ </div>
  </div>
  </div>
  )}
