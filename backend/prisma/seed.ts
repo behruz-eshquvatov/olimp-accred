@@ -179,21 +179,21 @@ async function main() {
 
   // 7. Create Participants
   const participantsData = [
-    { fullName: 'Arthur Pendelton', catCode: 'ATH', sport: 'Boxing', region: 'USA', pinfl: '30101900010011', doc: 'A1002001', phone: '+12025550101' },
-    { fullName: 'Elena Rostova', catCode: 'ATH', sport: 'Gymnastics', region: 'FRA', pinfl: '30202900010022', doc: 'F2003002', phone: '+33123456789' },
-    { fullName: 'Marcus Vance', catCode: 'VIP', sport: 'Olympic Committee', region: 'GBR', pinfl: '30303900010033', doc: 'G3004003', phone: '+442079460000' },
-    { fullName: 'Chloe Bennett', catCode: 'MED', sport: 'Sports Illustrated', region: 'CAN', pinfl: '30404900010044', doc: 'C4005004', phone: '+14165550199' },
-    { fullName: 'David Kim', catCode: 'STF', sport: 'Security Chief', region: 'KOR', pinfl: '30505900010055', doc: 'K5006005', phone: '+82231234567' },
-    { fullName: 'Sophia Martinez', catCode: 'VOL', sport: 'Translator', region: 'ESP', pinfl: '30606900010066', doc: 'E6007006', phone: '+34915550122' },
-    { fullName: 'Liam O\'Connor', catCode: 'ATH', sport: 'Swimming', region: 'IRL', pinfl: '30707900010077', doc: 'I7008007', phone: '+35315550133' },
-    { fullName: 'Yuki Tanaka', catCode: 'ATH', sport: 'Judo', region: 'JPN', pinfl: '30808900010088', doc: 'J8009008', phone: '+81355550144' },
-    { fullName: 'Alexander Wright', catCode: 'VIP', sport: 'Delegation Head', region: 'AUS', pinfl: '30909900010099', doc: 'A9010009', phone: '+61255501555' },
-    { fullName: 'Jessica Taylor', catCode: 'MED', sport: 'Reuters News', region: 'USA', pinfl: '31010900010100', doc: 'U1011010', phone: '+12125550166' },
-    { fullName: 'Lucas Silva', catCode: 'ATH', sport: 'Athletics', region: 'BRA', pinfl: '31111900010111', doc: 'B1112011', phone: '+551155501777' },
-    { fullName: 'Anna Müller', catCode: 'VOL', sport: 'Guide', region: 'GER', pinfl: '31212900010122', doc: 'G1213012', phone: '+493055501888' },
-    { fullName: 'Daniel Rossi', catCode: 'STF', sport: 'Technical Support', region: 'ITA', pinfl: '31313900010133', doc: 'I1314013', phone: '+390655501999' },
-    { fullName: 'Maya Patel', catCode: 'ATH', sport: 'Archery', region: 'IND', pinfl: '31414900010144', doc: 'I1415014', phone: '+911155502000' },
-    { fullName: 'Thomas Anderson', catCode: 'VIP', sport: 'Sponsor Rep', region: 'SWE', pinfl: '31515900010155', doc: 'S1516015', phone: '+46855502111' },
+    { fullName: 'Arthur Pendelton', catCode: 'ATH', sport: 'Boxing', region: 'Tashkent City', pinfl: '30101900010011', doc: 'A1002001', phone: '+12025550101' },
+    { fullName: 'Elena Rostova', catCode: 'ATH', sport: 'Gymnastics', region: 'Samarkand Region', pinfl: '30202900010022', doc: 'F2003002', phone: '+33123456789' },
+    { fullName: 'Marcus Vance', catCode: 'VIP', sport: 'Olympic Committee', region: 'Bukhara Region', pinfl: '30303900010033', doc: 'G3004003', phone: '+442079460000' },
+    { fullName: 'Chloe Bennett', catCode: 'MED', sport: 'Sports Illustrated', region: 'Andijan Region', pinfl: '30404900010044', doc: 'C4005004', phone: '+14165550199' },
+    { fullName: 'David Kim', catCode: 'STF', sport: 'Security Chief', region: 'Fergana Region', pinfl: '30505900010055', doc: 'K5006005', phone: '+82231234567' },
+    { fullName: 'Sophia Martinez', catCode: 'VOL', sport: 'Translator', region: 'Namangan Region', pinfl: '30606900010066', doc: 'E6007006', phone: '+34915550122' },
+    { fullName: 'Liam O\'Connor', catCode: 'ATH', sport: 'Swimming', region: 'Kashkadarya Region', pinfl: '30707900010077', doc: 'I7008007', phone: '+35315550133' },
+    { fullName: 'Yuki Tanaka', catCode: 'ATH', sport: 'Judo', region: 'Surkhandarya Region', pinfl: '30808900010088', doc: 'J8009008', phone: '+81355550144' },
+    { fullName: 'Alexander Wright', catCode: 'VIP', sport: 'Delegation Head', region: 'Jizzakh Region', pinfl: '30909900010099', doc: 'A9010009', phone: '+61255501555' },
+    { fullName: 'Jessica Taylor', catCode: 'MED', sport: 'Reuters News', region: 'Navoi Region', pinfl: '31010900010100', doc: 'U1011010', phone: '+12125550166' },
+    { fullName: 'Lucas Silva', catCode: 'ATH', sport: 'Athletics', region: 'Syrdarya Region', pinfl: '31111900010111', doc: 'B1112011', phone: '+551155501777' },
+    { fullName: 'Anna Müller', catCode: 'VOL', sport: 'Guide', region: 'Khorezm Region', pinfl: '31212900010122', doc: 'G1213012', phone: '+493055501888' },
+    { fullName: 'Daniel Rossi', catCode: 'STF', sport: 'Technical Support', region: 'Rep. of Karakalpakstan', pinfl: '31313900010133', doc: 'I1314013', phone: '+390655501999' },
+    { fullName: 'Maya Patel', catCode: 'ATH', sport: 'Archery', region: 'Tashkent Region', pinfl: '31414900010144', doc: 'I1415014', phone: '+911155502000' },
+    { fullName: 'Thomas Anderson', catCode: 'VIP', sport: 'Sponsor Rep', region: 'Samarkand Region', pinfl: '31515900010155', doc: 'S1516015', phone: '+46855502111' },
   ];
 
   const createdParticipants: Record<string, any> = {};
