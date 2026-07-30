@@ -44,7 +44,7 @@ model Category {
   hasMealAccess  Boolean       @default(false)
   participants   Participant[]
   allowedZones   Zone[]        @relation("CategoryZones")
-  mealSchedules  MealSchedule[] @relation("CategoryMeals")
+  mealRules      MealRule[]    @relation("CategoryMeals")
 }
 
 model Participant {
@@ -88,15 +88,20 @@ model Device {
   mealLogs    MealLog[]
 }
 
-model MealSchedule {
-  id             String     @id @default(uuid())
-  date           DateTime   @db.Date
-  type           String     // BREAKFAST, LUNCH, DINNER
-  startTime      DateTime   @db.Time
-  endTime        DateTime   @db.Time
-  allowedCats    Category[] @relation("CategoryMeals")
+model SystemSetting {
+  id    String @id @default(uuid())
+  key   String @unique
+  value String
+}
 
-  @@unique([date, type])
+model MealRule {
+  id          String     @id @default(uuid())
+  name        String
+  startTime   String     // "07:00"
+  endTime     String     // "10:00"
+  limitType   String     @default("AUTO") // "AUTO" | "MANUAL"
+  manualLimit Int?       @default(0)
+  allowedCats Category[] @relation("CategoryMeals")
 }
 
 model AccessLog {

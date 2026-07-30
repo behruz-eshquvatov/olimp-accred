@@ -17,17 +17,7 @@ export class SyncService {
       include: { allowedCats: true },
     });
 
-    const dateStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" }); // YYYY-MM-DD
-    const startOfDay = new Date(`${dateStr}T00:00:00.000Z`);
-    const endOfDay = new Date(`${dateStr}T23:59:59.999Z`);
-
-    const mealSchedules = await this.prisma.mealSchedule.findMany({
-      where: {
-        date: {
-          gte: startOfDay,
-          lte: endOfDay,
-        }
-      },
+    const mealRules = await this.prisma.mealRule.findMany({
       include: { allowedCats: true },
     });
 
@@ -35,7 +25,7 @@ export class SyncService {
       participants,
       categories,
       zones,
-      mealSchedules,
+      mealRules,
     };
   }
 

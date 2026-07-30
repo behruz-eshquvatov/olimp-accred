@@ -24,6 +24,15 @@ export class AuthController {
     return this.authService.getUsers();
   }
 
+  @Post('users')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Create a new user (Super Admin only)' })
+  async createUser(@Body() data: any) {
+    return this.authService.createUser(data);
+  }
+
   @Patch('users/:id')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)

@@ -133,49 +133,57 @@ async function main() {
   }
   console.log('✅ Scanner Devices seeded.');
 
-  // 6. Create Meal Schedules (Yesterday, Today, Tomorrow)
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
-
-  const dates = [yesterday, today, tomorrow];
-  const mealTypes = [
-    { type: 'BREAKFAST', startHour: 7, endHour: 10, startMin: 0, endMin: 30 },
-    { type: 'LUNCH', startHour: 12, endHour: 15, startMin: 0, endMin: 30 },
-    { type: 'DINNER', startHour: 18, endHour: 21, startMin: 0, endMin: 30 },
+  // 6. Create System Settings and Meal Rules
+  const defaultSettings = [
+    { key: 'EVENT_NAME', value: 'President Olimp 2026' },
+    { key: 'OFFLINE_SYNC_INTERVAL', value: '5' },
+    { key: 'QR_ENCRYPTION_ALGO', value: 'HMAC-SHA256' },
+    { key: 'STRICT_MEAL_RULE', value: 'true' },
   ];
 
-  for (const dateObj of dates) {
-    const dateOnly = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
-    for (const mt of mealTypes) {
-      const startTime = new Date(Date.UTC(1970, 0, 1, mt.startHour, mt.startMin, 0));
-      const endTime = new Date(Date.UTC(1970, 0, 1, mt.endHour, mt.endMin, 0));
+  for (const setting of defaultSettings) {
+    await prisma.systemSetting.upsert({
+      where: { key: setting.key },
+      update: { value: setting.value },
+      create: { key: setting.key, value: setting.value },
+    });
+  }
+  console.log('✅ System Settings seeded.');
 
-      await prisma.mealSchedule.upsert({
-        where: {
-          date_type: {
-            date: dateOnly,
-            type: mt.type,
-          },
-        },
-        update: {
-          startTime,
-          endTime,
-          allowedCats: { set: mealCatIds },
-        },
-        create: {
-          date: dateOnly,
-          type: mt.type,
-          startTime,
-          endTime,
-          allowedCats: { connect: mealCatIds },
-        },
+  const mealRules = [
+    { name: 'Breakfast', startTime: '07:00', endTime: '10:00', limitType: 'AUTO', manualLimit: 0 },
+    { name: 'Lunch', startTime: '12:00', endTime: '15:00', limitType: 'AUTO', manualLimit: 0 },
+    { name: 'Dinner', startTime: '18:00', endTime: '21:00', limitType: 'AUTO', manualLimit: 0 },
+  ];
+
+  for (const rule of mealRules) {
+    // Upsert isn't straightforward without a unique key on MealRule.name, so we'll just check if it exists
+    const existingRule = await prisma.mealRule.findFirst({ where: { name: rule.name } });
+    if (existingRule) {
+      await prisma.mealRule.update({
+        where: { id: existingRule.id },
+        data: {
+          startTime: rule.startTime,
+          endTime: rule.endTime,
+          limitType: rule.limitType,
+          manualLimit: rule.manualLimit,
+          allowedCats: { set: mealCatIds }
+        }
+      });
+    } else {
+      await prisma.mealRule.create({
+        data: {
+          name: rule.name,
+          startTime: rule.startTime,
+          endTime: rule.endTime,
+          limitType: rule.limitType,
+          manualLimit: rule.manualLimit,
+          allowedCats: { connect: mealCatIds }
+        }
       });
     }
   }
-  console.log('✅ Meal Schedules seeded for 3 days.');
+  console.log('✅ Meal Rules seeded.');
 
   // 7. Create Participants
   const participantsData = [
@@ -279,6 +287,7 @@ async function main() {
   // 9. Create Meal Logs (Dining Hall scans)
   const existingMealLogsCount = await prisma.mealLog.count();
   if (existingMealLogsCount < 5) {
+    const today = new Date();
     const participantList = Object.values(createdParticipants);
     const diningDevice = createdDevices['Dining_Scanner_01'];
     const dateOnly = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));

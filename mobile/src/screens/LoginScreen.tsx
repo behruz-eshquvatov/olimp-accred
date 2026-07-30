@@ -7,17 +7,15 @@ import {
   StyleSheet, 
   ActivityIndicator, 
   Alert,
-  Dimensions,
   KeyboardAvoidingView,
   Platform,
   Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { User, Lock, ShieldCheck, ArrowRight, QrCode } from 'lucide-react-native';
+import { User, Lock, ArrowRight } from 'lucide-react-native';
 import { AuthContext } from '../context/AuthContext';
 import { SyncService } from '../services/SyncService';
-
-const { width } = Dimensions.get('window');
+import { Colors } from '../theme/colors';
 
 export const LoginScreen = () => {
   const [username, setUsername] = useState('');
@@ -41,6 +39,7 @@ export const LoginScreen = () => {
         body: JSON.stringify({
           username: username.trim(),
           password: password.trim(),
+          clientType: 'MOBILE',
         }),
       });
 
@@ -49,7 +48,7 @@ export const LoginScreen = () => {
       const data = await response.json();
       if (data.access_token) {
         await SyncService.syncAll(data.access_token);
-        await login(data.access_token);
+        await login(data.access_token, data.user);
       } else {
         throw new Error('No token returned');
       }
@@ -61,28 +60,41 @@ export const LoginScreen = () => {
   };
 
   return (
-    <LinearGradient
-      colors={['#0F172A', '#1E293B', '#334155']}
-      style={styles.container}
-    >
+    <View style={styles.container}>
+      {/* Decorative Gradient Ellipses */}
+      <LinearGradient
+        colors={['rgba(41, 114, 148, 0.45)', 'rgba(41, 114, 148, 0)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.ellipseTopLeft}
+      />
+      <LinearGradient
+        colors={['rgba(59, 130, 246, 0.35)', 'rgba(15, 23, 42, 0)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.ellipseBottomRight}
+      />
+      <LinearGradient
+        colors={['rgba(41, 114, 148, 0.25)', 'transparent']}
+        start={{ x: 0.5, y: 0.5 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.ellipseCenterRight}
+      />
+
       <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
       >
         <View style={styles.formContainer}>
           <View style={styles.headerContainer}>
-            <View style={[styles.logoBadge, { width: 90, height: 90, backgroundColor: 'transparent', borderWidth: 0 }]}>
-              <Image source={require('../../assets/logo.png')} style={{ width: 85, height: 85, resizeMode: 'contain' }} />
-            </View>
-            <Text style={styles.brandSubtitle}>2026 QR SYSTEM</Text>
-            <Text style={styles.title}>PRESIDENTIAL OLYMPIAD</Text>
-            <View style={styles.divider} />
+            <Image 
+              source={require('../../assets/logo.png')} 
+              style={styles.logoImage} 
+            />
           </View>
 
-          <Text style={styles.instruction}>Enter credentials to access the system</Text>
-
           <View style={styles.inputGroup}>
-            <User size={20} color="#64748B" style={styles.inputIcon} />
+            <User size={16} color="#64748B" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="Username"
@@ -95,7 +107,7 @@ export const LoginScreen = () => {
           </View>
 
           <View style={styles.inputGroup}>
-            <Lock size={20} color="#64748B" style={styles.inputIcon} />
+            <Lock size={16} color="#64748B" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
               placeholder="Password"
@@ -110,131 +122,111 @@ export const LoginScreen = () => {
             style={[styles.button, isSubmitting && styles.buttonDisabled]} 
             onPress={handleLogin}
             disabled={isSubmitting}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
           >
-            <LinearGradient
-              colors={['#2563EB', '#1D4ED8']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.buttonGradient}
-            >
-              {isSubmitting ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <View style={styles.buttonRow}>
-                  <Text style={styles.buttonText}>SIGN IN</Text>
-                  <ArrowRight size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
-                </View>
-              )}
-            </LinearGradient>
+            {isSubmitting ? (
+              <ActivityIndicator color="#FFFFFF" size="small" />
+            ) : (
+              <View style={styles.buttonRow}>
+                <Text style={styles.buttonText}>Sign in</Text>
+                <ArrowRight size={14} color="#FFFFFF" style={{ marginLeft: 6 }} />
+              </View>
+            )}
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#0F172A', // Slightly lighter slate dark background
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  ellipseTopLeft: {
+    position: 'absolute',
+    top: -70,
+    left: -70,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+  },
+  ellipseBottomRight: {
+    position: 'absolute',
+    bottom: -90,
+    right: -70,
+    width: 320,
+    height: 320,
+    borderRadius: 160,
+  },
+  ellipseCenterRight: {
+    position: 'absolute',
+    top: '35%',
+    right: -80,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
   },
   keyboardView: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 16,
+    zIndex: 10,
   },
   formContainer: {
     width: '100%',
-    maxWidth: 420,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    padding: 32,
-    borderRadius: 24,
+    maxWidth: 360,
+    backgroundColor: '#FFFFFF',
+    padding: 24,
+    borderRadius: 16,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    elevation: 10,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 6,
   },
   headerContainer: {
     alignItems: 'center',
     marginBottom: 24,
+    paddingTop: 8,
   },
-  logoBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#EFF6FF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#DBEAFE',
-  },
-  brandSubtitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#3B82F6',
-    letterSpacing: 2,
-    marginBottom: 4,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: '#0F172A',
-    letterSpacing: -0.5,
-  },
-  divider: {
-    width: 40,
-    height: 4,
-    backgroundColor: '#3B82F6',
-    borderRadius: 2,
-    marginTop: 16,
-  },
-  instruction: {
-    fontSize: 14,
-    color: '#64748B',
-    marginBottom: 24,
-    textAlign: 'center',
-    fontWeight: '500',
+  logoImage: {
+    width: 200,
+    height: 55,
+    resizeMode: 'contain',
   },
   inputGroup: {
-    marginBottom: 16,
+    marginBottom: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
+    borderRadius: 10,
     backgroundColor: '#F8FAFC',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
   },
   inputIcon: {
-    marginRight: 12,
+    marginRight: 8,
   },
   input: {
     flex: 1,
-    height: 56,
-    fontSize: 16,
+    height: 44,
+    fontSize: 14,
     color: '#0F172A',
-    fontWeight: '500',
+    fontWeight: '400',
   },
   button: {
-    marginTop: 12,
-    borderRadius: 12,
-    overflow: 'hidden',
-    shadowColor: '#2563EB',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
-  buttonGradient: {
-    height: 56,
+    marginTop: 8,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: Colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  buttonDisabled: {
+    opacity: 0.6,
   },
   buttonRow: {
     flexDirection: 'row',
@@ -242,8 +234,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 1,
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

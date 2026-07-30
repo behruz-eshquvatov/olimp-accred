@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, UseGuards } from '@nestjs/common';
 import { CategoriesService } from './categories.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
@@ -25,5 +25,19 @@ export class CategoriesController {
   @ApiOperation({ summary: 'Get all categories' })
   findAll() {
     return this.categoriesService.findAll();
+  }
+
+  @Put(':id')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Update a category (Requires SUPER_ADMIN)' })
+  update(@Param('id') id: string, @Body() updateData: any) {
+    return this.categoriesService.update(id, updateData);
+  }
+
+  @Delete(':id')
+  @Roles('SUPER_ADMIN')
+  @ApiOperation({ summary: 'Delete a category (Requires SUPER_ADMIN)' })
+  remove(@Param('id') id: string) {
+    return this.categoriesService.remove(id);
   }
 }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { 
-  Users, Search, Loader2, Smartphone, Monitor, MapPin, Edit, Trash2, Key, AlertTriangle, ArrowUpDown
+  Users, Search, Loader2, Smartphone, Monitor, MapPin, Edit, Trash2, Key, AlertTriangle, ArrowUpDown, Plus, UserPlus, RefreshCw
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
@@ -23,10 +23,6 @@ export interface SystemUser {
 }
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<SystemUser[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [search, setSearch] = useState('');
-  
   // Auth Store to check if current user is SUPER_ADMIN
   const { user: currentUser } = useAuthStore();
   const isSuperAdmin = currentUser?.role === 'SUPER_ADMIN';
@@ -39,21 +35,28 @@ export default function UsersPage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   // Form States
   const [editForm, setEditForm] = useState({ fullName: '', username: '', roleId: '' });
   const [passwordForm, setPasswordForm] = useState({ newPassword: '' });
+  const [createForm, setCreateForm] = useState({ fullName: '', username: '', password: '', roleName: 'OPERATOR' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [users, setUsers] = useState<SystemUser[]>([]);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     fetchUsers();
-    const interval = setInterval(fetchUsers, 15000); // Auto-refresh presence every 15s
+    const interval = setInterval(fetchUsers, 5000); // Live refresh every 5s
     return () => clearInterval(interval);
   }, []);
 
   const fetchUsers = async () => {
     if (users.length === 0) setLoading(true);
+    setIsRefreshing(true);
     try {
       const response = await api.get('/auth/users');
       setUsers(response.data);
@@ -61,6 +64,7 @@ export default function UsersPage() {
       console.error('Failed to fetch system users:', err);
     } finally {
       setLoading(false);
+      setIsRefreshing(false);
     }
   };
 
@@ -150,11 +154,28 @@ export default function UsersPage() {
     }
   };
 
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
+    try {
+      await api.post('/auth/users', createForm);
+      await fetchUsers();
+      setIsCreateModalOpen(false);
+      setCreateForm({ fullName: '', username: '', password: '', roleName: 'OPERATOR' });
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to create user');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const formatLastOnline = (dateStr?: string) => {
     if (!dateStr) return 'Never';
     const date = new Date(dateStr);
     const now = new Date();
-    const diff = Math.floor((now.getTime() - date.getTime()) / 60000); // diff in minutes
+    const diffMs = Math.abs(now.getTime() - date.getTime());
+    const diff = Math.floor(diffMs / 60000); // diff in minutes
     if (diff < 1) return 'Just now';
     if (diff < 60) return `${diff} mins ago`;
     if (diff < 1440) return `${Math.floor(diff/60)} hours ago`;
@@ -173,6 +194,22 @@ export default function UsersPage() {
           <p className="text-sm text-slate-500 mt-1">
             Manage system administrators, operators, and field staff.
           </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="outline"
+            onClick={fetchUsers} 
+            disabled={isRefreshing}
+            className="flex items-center gap-2 border-slate-300 text-slate-700 hover:bg-slate-100"
+          >
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} /> 
+            Refresh Data
+          </Button>
+          {isSuperAdmin && (
+            <Button onClick={() => setIsCreateModalOpen(true)} className="bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-2">
+              <UserPlus className="w-4 h-4" /> Add Personnel
+            </Button>
+          )}
         </div>
       </div>
 
@@ -273,8 +310,8 @@ export default function UsersPage() {
                         </div>
                       </td>
                       <td className="px-6 py-4">
-                        {user.isOnline && user.clientType === 'MOBILE' && user.currentZone ? (
-                          <div className="flex items-center gap-1 text-xs font-medium text-slate-700 bg-slate-100 px-2 py-1 rounded w-fit border border-slate-200">
+                        {user.currentZone ? (
+                          <div className="flex items-center gap-1 text-xs font-semibold text-slate-700 bg-blue-50/80 px-2.5 py-1 rounded-md w-fit border border-blue-100">
                             <MapPin className="w-3 h-3 text-blue-600" />
                             {user.currentZone.name}
                           </div>
@@ -330,6 +367,69 @@ export default function UsersPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Create Modal */}
+      {isCreateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-lg font-bold text-slate-900">Add New Personnel</h3>
+              <button onClick={() => setIsCreateModalOpen(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+            </div>
+            {error && <div className="p-3 bg-red-50 text-red-700 text-xs rounded-md">{error}</div>}
+            <form onSubmit={handleCreateSubmit} className="space-y-4">
+              <div className="space-y-1">
+                <Label>Full Name</Label>
+                <Input 
+                  value={createForm.fullName} 
+                  onChange={e => setCreateForm({...createForm, fullName: e.target.value})} 
+                  required 
+                  placeholder="e.g. Alisher Usmonov"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Username</Label>
+                <Input 
+                  value={createForm.username} 
+                  onChange={e => setCreateForm({...createForm, username: e.target.value})} 
+                  required 
+                  placeholder="e.g. @alisher_u"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Role</Label>
+                <select 
+                  className="w-full border border-slate-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  value={createForm.roleName}
+                  onChange={e => setCreateForm({...createForm, roleName: e.target.value})}
+                >
+                  <option value="OPERATOR">Operator (Web)</option>
+                  <option value="SCANNER_GUARD">Scanner Guard (Mobile)</option>
+                  <option value="DINING_STAFF">Dining Staff (Mobile)</option>
+                  <option value="ZONE_MANAGER">Zone Manager (Web)</option>
+                  <option value="SUPER_ADMIN">Super Admin (Web)</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label>Initial Password</Label>
+                <Input 
+                  type="password"
+                  value={createForm.password} 
+                  onChange={e => setCreateForm({...createForm, password: e.target.value})} 
+                  required 
+                  minLength={6}
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <Button type="button" variant="outline" onClick={() => setIsCreateModalOpen(false)}>Cancel</Button>
+                <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white" disabled={submitting}>
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create User'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Edit Modal */}
       {isEditModalOpen && selectedUser && (

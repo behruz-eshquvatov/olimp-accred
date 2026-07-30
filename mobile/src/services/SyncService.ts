@@ -30,14 +30,16 @@ export const SyncService = {
       const todayStr = new Date().toISOString().split('T')[0];
       data = {
         zones: [
-          { id: 'zone-vip-1', name: 'VIP Zone', code: 'VIP', zone_type: 'access' },
-          { id: 'zone-main-1', name: 'Main Arena', code: 'MAIN', zone_type: 'access' },
-          { id: 'zone-rest-1', name: 'Restaurant / Dining Hall', code: 'REST', zone_type: 'meal' },
+          { id: 'zone-gate-1', name: 'Main Gate Entry 01', code: 'GATE-01', zone_type: 'access' },
+          { id: 'zone-rest-1', name: 'Main Dining Hall', code: 'REST', zone_type: 'meal' },
+          { id: 'zone-vip-1', name: 'VIP Lounge', code: 'VIP-01', zone_type: 'access' },
+          { id: 'zone-mpc-1', name: 'Main Press Center', code: 'MPC', zone_type: 'access' },
+          { id: 'zone-arena-1', name: 'Competition Arena A', code: 'ARENA-A', zone_type: 'access' },
         ],
         categories: [
-          { id: 'cat-vip', name: 'VIP Guest', color: '#8B5CF6', allowed_zone_ids: ['zone-vip-1', 'zone-main-1', 'zone-rest-1'], has_meal_access: true },
-          { id: 'cat-athlete', name: 'Athlete', color: '#10B981', allowed_zone_ids: ['zone-main-1', 'zone-rest-1'], has_meal_access: true },
-          { id: 'cat-press', name: 'Journalist / Press', color: '#F59E0B', allowed_zone_ids: ['zone-main-1'], has_meal_access: false },
+          { id: 'cat-vip', name: 'VIP Guest', color: '#8B5CF6', allowed_zone_ids: ['zone-vip-1', 'zone-gate-1', 'zone-rest-1'], has_meal_access: true },
+          { id: 'cat-athlete', name: 'Athlete', color: '#10B981', allowed_zone_ids: ['zone-arena-1', 'zone-rest-1', 'zone-gate-1'], has_meal_access: true },
+          { id: 'cat-press', name: 'Journalist / Press', color: '#F59E0B', allowed_zone_ids: ['zone-mpc-1', 'zone-gate-1'], has_meal_access: false },
         ],
         participants: [
           { id: 'p-1', full_name: 'Ali Valiyev', category_id: 'cat-vip', status: 'active', qr_code: 'TEST-QR-123' },
@@ -45,10 +47,10 @@ export const SyncService = {
           { id: 'p-3', full_name: 'Jahongir Olimov', category_id: 'cat-press', status: 'blocked', qr_code: 'BLOCKED-999' },
         ],
         meal_schedules: [
-          { id: 'sch-breakfast', date: todayStr, meal_type: 'breakfast', start_time: 360, end_time: 660 }, // 06:00 - 11:00
-          { id: 'sch-lunch', date: todayStr, meal_type: 'lunch', start_time: 720, end_time: 960 },     // 12:00 - 16:00
-          { id: 'sch-dinner', date: todayStr, meal_type: 'dinner', start_time: 1080, end_time: 1320 },  // 18:00 - 22:00
-          { id: 'sch-all-day', date: todayStr, meal_type: '24h_canteen', start_time: 0, end_time: 1439 } // 24 hours test slot
+          { id: 'sch-breakfast', date: todayStr, meal_type: 'breakfast', start_time: 360, end_time: 660 },
+          { id: 'sch-lunch', date: todayStr, meal_type: 'lunch', start_time: 720, end_time: 960 },
+          { id: 'sch-dinner', date: todayStr, meal_type: 'dinner', start_time: 1080, end_time: 1320 },
+          { id: 'sch-all-day', date: todayStr, meal_type: '24h_canteen', start_time: 0, end_time: 1439 }
         ]
       };
     }
@@ -60,23 +62,41 @@ export const SyncService = {
       const mealSchedulesCollection = database.collections.get<MealSchedule>('meal_schedules');
 
       // 1. Sync Zones
-      if (data.zones) {
+      if (data.zones && data.zones.length > 0) {
         const existingZones = await zonesCollection.query().fetch();
-        const existingZoneIds = new Set(existingZones.map(z => z.id));
+        // Purge any stale fallback placeholder records
+        for (const ez of existingZones) {
+          if (!ez.name || ez.name === 'Work Zone' || ez.name === 'Unknown' || ez.code === 'ZONE' || ez.code === 'N/A') {
+            try {
+              await ez.markAsDeleted();
+              await ez.destroyPermanently();
+            } catch (e) {}
+          }
+        }
+
+        const freshExisting = await zonesCollection.query().fetch();
+        const existingZoneIds = new Set(freshExisting.map(z => z.id));
+
         for (const z of data.zones) {
+          const zoneName = z.name || z.title;
+          const zoneCode = z.code || z.shortCode;
+          const zoneType = z.zone_type || z.type || 'access';
+
+          if (!zoneName) continue;
+
           if (existingZoneIds.has(z.id)) {
             const record = await zonesCollection.find(z.id);
             await record.update(record => {
-              record.name = z.name;
-              record.code = z.code;
-              record.zoneType = z.zone_type || 'access';
+              record.name = zoneName;
+              record.code = zoneCode || 'ZONE';
+              record.zoneType = zoneType;
             });
           } else {
             await zonesCollection.create(record => {
               record._raw.id = z.id;
-              record.name = z.name;
-              record.code = z.code;
-              record.zoneType = z.zone_type || 'access';
+              record.name = zoneName;
+              record.code = zoneCode || 'ZONE';
+              record.zoneType = zoneType;
             });
           }
         }
@@ -293,6 +313,25 @@ export const SyncService = {
     } catch (e) {
       await SyncService.updatePendingLogsCount();
       throw e;
+    }
+  },
+
+  pingPresence: async (token: string, zoneId?: string) => {
+    try {
+      if (!token) return;
+      await fetch(`${apiUrl}/auth/ping`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          currentZoneId: zoneId,
+          clientType: 'MOBILE'
+        })
+      });
+    } catch (e) {
+      // Ignore network errors in silent ping
     }
   }
 };

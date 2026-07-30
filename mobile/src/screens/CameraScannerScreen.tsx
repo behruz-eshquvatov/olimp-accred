@@ -7,7 +7,11 @@ import {
   Dimensions, 
   Modal, 
   Vibration, 
-  SafeAreaView 
+  SafeAreaView,
+  Alert,
+  Animated,
+  PanResponder,
+  ScrollView
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { 
@@ -21,7 +25,9 @@ import {
   Check, 
   X, 
   ShieldAlert, 
-  Utensils 
+  Utensils,
+  Zap,
+  ZapOff 
 } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { database } from '../database';
@@ -60,6 +66,7 @@ export const CameraScannerScreen = () => {
   const navigation = useNavigation<any>();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
+  const [flashOn, setFlashOn] = useState(false);
   const scanTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { activeZone, deviceId, soundEnabled, hapticEnabled, timeDriftOffset } = useAppStore();
@@ -75,6 +82,106 @@ export const CameraScannerScreen = () => {
   });
 
   const [lastToast, setLastToast] = useState<LastScanToast | null>(null);
+
+  const [sheetLevel, setSheetLevel] = useState<'collapsed' | 'expanded60'>('collapsed');
+  const [recentLogsList, setRecentLogsList] = useState<any[]>([]);
+  const sheetHeight = useRef(new Animated.Value(76)).current;
+
+  const currentBaseHeight = useRef(76);
+  const targetHeight60 = height * 0.6;
+
+  const animateSheetTo = (level: 'collapsed' | 'expanded60' | 'full100') => {
+    if (level === 'collapsed') {
+      currentBaseHeight.current = 76;
+      setSheetLevel('collapsed');
+      Animated.spring(sheetHeight, {
+        toValue: 76,
+        useNativeDriver: false,
+        friction: 8,
+      }).start();
+    } else if (level === 'expanded60') {
+      currentBaseHeight.current = targetHeight60;
+      setSheetLevel('expanded60');
+      loadRecentLogsList();
+      Animated.spring(sheetHeight, {
+        toValue: targetHeight60,
+        useNativeDriver: false,
+        friction: 8,
+      }).start();
+    } else if (level === 'full100') {
+      currentBaseHeight.current = height;
+      Animated.timing(sheetHeight, {
+        toValue: height,
+        duration: 180,
+        useNativeDriver: false,
+      }).start(() => {
+        setSheetLevel('collapsed');
+        currentBaseHeight.current = 76;
+        sheetHeight.setValue(76);
+        navigation.navigate('History');
+      });
+    }
+  };
+
+  const loadRecentLogsList = async () => {
+    try {
+      const accessCol = database.collections.get<AccessLog>('access_logs');
+      const pCol = database.collections.get<Participant>('participants');
+
+      const logs = await accessCol.query(Q.experimentalOrderBy('timestamp', Q.desc), Q.experimentalTake(10)).fetch();
+      const allP = await pCol.query().fetch();
+      const pMap = new Map(allP.map(p => [p.id, p]));
+
+      const items = logs.map(l => {
+        const p = pMap.get(l.participantId);
+        return {
+          id: l.id,
+          name: p ? p.fullName : 'Unknown Badge',
+          result: l.result,
+          reason: l.reason,
+          timeStr: new Date(l.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+      });
+      setRecentLogsList(items);
+    } catch (e) {
+      console.warn('Error loading recent logs list:', e);
+    }
+  };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, gestureState) => Math.abs(gestureState.dy) > 2,
+      onPanResponderGrant: () => {
+        loadRecentLogsList();
+      },
+      onPanResponderMove: (_, gestureState) => {
+        const newHeight = Math.max(76, Math.min(height, currentBaseHeight.current - gestureState.dy));
+        sheetHeight.setValue(newHeight);
+        if (newHeight > 120 && sheetLevel !== 'expanded60') {
+          setSheetLevel('expanded60');
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        const finalHeight = currentBaseHeight.current - gestureState.dy;
+
+        if (gestureState.vy < -0.8 || finalHeight > height * 0.82) {
+          animateSheetTo('full100');
+        } else if (finalHeight > height * 0.35 || gestureState.vy < -0.3) {
+          animateSheetTo('expanded60');
+        } else {
+          animateSheetTo('collapsed');
+        }
+      },
+    })
+  ).current;
+
+  useEffect(() => {
+    if (!activeZone) {
+      Alert.alert('Location Required', 'Please select your work location before scanning.');
+      navigation.navigate('Home');
+    }
+  }, [activeZone]);
 
   useEffect(() => {
     if (!permission) {
@@ -320,7 +427,19 @@ export const CameraScannerScreen = () => {
   if (!permission.granted) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
-        <Text style={styles.noPermText}>Camera permission is required</Text>
+        <SafeAreaView style={styles.headerOverlay}>
+          <View style={styles.headerBar}>
+            <TouchableOpacity style={styles.backBtn} onPress={() => navigation.navigate('Home')}>
+              <ArrowLeft size={20} color="#FFFFFF" />
+            </TouchableOpacity>
+            <Text style={styles.headerZoneTitle} numberOfLines={1}>
+              Access Error
+            </Text>
+            <View style={{ width: 36 }} />
+          </View>
+        </SafeAreaView>
+
+        <Text style={[styles.noPermText, { color: '#FFFFFF' }]}>Camera permission is required</Text>
         <TouchableOpacity style={styles.permBtn} onPress={requestPermission}>
           <Text style={styles.permBtnText}>Grant Permission</Text>
         </TouchableOpacity>
@@ -334,22 +453,37 @@ export const CameraScannerScreen = () => {
       <CameraView
         style={styles.camera}
         facing="back"
+        enableTorch={flashOn}
         onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
         barcodeScannerSettings={{
           barcodeTypes: ['qr'],
         }}
       />
 
-      {/* Header Overlay matching UI Mockup Screen 3 */}
+      {/* Header Overlay */}
       <SafeAreaView style={styles.headerOverlay}>
         <View style={styles.headerBar}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.navigate('Home')}>
-            <ArrowLeft size={20} color="#FFFFFF" />
+          {/* Flashlight Icon on Left */}
+          <TouchableOpacity 
+            style={styles.headerIconBtn} 
+            onPress={() => setFlashOn(!flashOn)}
+            activeOpacity={0.8}
+          >
+            {flashOn ? (
+              <Zap size={24} color="#FBBF24" fill="#FBBF24" />
+            ) : (
+              <ZapOff size={24} color="#FFFFFF" />
+            )}
           </TouchableOpacity>
-          <Text style={styles.headerZoneTitle} numberOfLines={1}>
-            {activeZone ? activeZone.name : 'Gate Entry'}
-          </Text>
-          <View style={{ width: 36 }} />
+
+          {/* X Mark Icon on Right */}
+          <TouchableOpacity 
+            style={styles.headerIconBtn} 
+            onPress={() => navigation.navigate('Home')}
+            activeOpacity={0.8}
+          >
+            <X size={24} color="#FFFFFF" strokeWidth={2.4} />
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
 
@@ -362,34 +496,106 @@ export const CameraScannerScreen = () => {
           <View style={[styles.corner, styles.cornerBR]} />
         </View>
         <View style={styles.reticlePill}>
-          <QrCode size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
-          <Text style={styles.reticleText}>Point camera at user badge</Text>
+          {(userInfo?.role === 'MEAL_STAFF' || (activeZone?.zoneType || '').toLowerCase() === 'meal' || (activeZone?.code || '').toUpperCase().includes('REST')) ? (
+            <>
+              <Utensils size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+              <Text style={styles.reticleText}>Scan badge for meal validation</Text>
+            </>
+          ) : (
+            <>
+              <QrCode size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+              <Text style={styles.reticleText}>Point camera at user badge</Text>
+            </>
+          )}
         </View>
       </View>
 
-      {/* Quick Toast Pill at Bottom matching UI Mockup Screen 3 */}
-      <SafeAreaView style={styles.footerOverlay}>
-        <View style={styles.quickToastCard}>
-          <View style={styles.quickToastLeft}>
-            <View style={[
-              styles.toastDot, 
-              { backgroundColor: lastToast?.result ? '#10B981' : lastToast?.isWarning ? '#F59E0B' : lastToast ? '#EF4444' : '#64748B' }
-            ]} />
-            <View>
-              <Text style={styles.toastTitle}>Recent Scans</Text>
-              <Text style={styles.toastName} numberOfLines={1}>
-                {lastToast ? `${lastToast.name} (${lastToast.result ? 'granted' : 'denied'})` : 'No recent scans'}
-              </Text>
-            </View>
-          </View>
+      {/* Backdrop Overlay when bottom sheet is expanded: tap anywhere above to close */}
+      {sheetLevel === 'expanded60' && (
+        <TouchableOpacity
+          style={styles.sheetBackdropOverlay}
+          activeOpacity={1}
+          onPress={() => animateSheetTo('collapsed')}
+        />
+      )}
+
+      {/* 2-Step Expandable Bottom Sheet (Collapsed 76px -> 60% Height -> 100% History Route) */}
+      <Animated.View style={[styles.footerOverlay, { height: sheetHeight }]}>
+        <View style={styles.quickToastCard} {...panResponder.panHandlers}>
+          {/* Drag Handle indicator line */}
           <TouchableOpacity 
-            style={styles.toastHistoryBtn} 
-            onPress={() => navigation.navigate('History')}
+            style={styles.sheetHandleArea} 
+            activeOpacity={0.8}
+            onPress={() => animateSheetTo(sheetLevel === 'collapsed' ? 'expanded60' : 'full100')}
           >
-            <Text style={styles.toastHistoryText}>History</Text>
+            <View style={styles.sheetHandleBar} />
           </TouchableOpacity>
+
+          {sheetLevel === 'collapsed' ? (
+            /* Collapsed Single Bar */
+            <View style={styles.quickToastHeaderRow}>
+              <TouchableOpacity 
+                style={styles.quickToastLeft}
+                activeOpacity={0.85}
+                onPress={() => animateSheetTo('expanded60')}
+              >
+                <View style={[
+                  styles.toastDot, 
+                  { backgroundColor: lastToast?.result ? '#10B981' : lastToast?.isWarning ? '#F59E0B' : lastToast ? '#EF4444' : '#64748B' }
+                ]} />
+                <Text style={styles.toastName} numberOfLines={1}>
+                  {lastToast ? `${lastToast.name} (${lastToast.result ? 'granted' : 'denied'})` : 'No recent scans'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={styles.toastHistoryBtn} 
+                activeOpacity={0.8}
+                onPress={() => animateSheetTo('expanded60')}
+              >
+                <HistoryIcon size={14} color={Colors.primary} style={{ marginRight: 4 }} />
+                <Text style={styles.toastHistoryText}>History</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            /* Expanded Header & Content */
+            <View style={styles.expandedContentContainer}>
+              <View style={styles.expandedHeaderLine}>
+                <Text style={styles.expandedSectionTitle}>Recent Activity</Text>
+                <TouchableOpacity 
+                  onPress={() => animateSheetTo('full100')}
+                  style={styles.fullHistoryLink}
+                >
+                  <Text style={styles.fullHistoryLinkText}>View All →</Text>
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView style={styles.expandedLogScroll} showsVerticalScrollIndicator={false}>
+                {recentLogsList.length === 0 ? (
+                  <Text style={styles.emptyLogText}>No scans today</Text>
+                ) : (
+                  recentLogsList.map((item, idx) => (
+                    <View key={item.id || idx} style={styles.recentLogCardItem}>
+                      <View style={styles.recentLogLeft}>
+                        <View style={[styles.logStatusBadge, { backgroundColor: item.result ? '#DEF7EC' : '#FDE8E8' }]}>
+                          <Text style={[styles.logStatusText, { color: item.result ? '#03543F' : '#9B1C1C' }]}>
+                            {item.result ? 'GRANTED' : 'DENIED'}
+                          </Text>
+                        </View>
+                        <View>
+                          <Text style={styles.logItemName}>{item.name}</Text>
+                          {item.reason ? <Text style={styles.logItemReason}>{item.reason}</Text> : null}
+                        </View>
+                      </View>
+                      <Text style={styles.logItemTime}>{item.timeStr}</Text>
+                    </View>
+                  ))
+                )}
+              </ScrollView>
+            </View>
+          )}
         </View>
-      </SafeAreaView>
+      </Animated.View>
 
       {/* FULL-SCREEN RESULT MODAL matching UI Mockup Screens 4, 5, 6, 7 */}
       <Modal 
@@ -510,23 +716,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-    marginHorizontal: 16,
-    marginTop: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 20,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
   },
-  backBtn: {
-    padding: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 12,
-  },
-  headerZoneTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 0.5,
+  headerIconBtn: {
+    padding: 8,
+    backgroundColor: 'transparent',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   reticleContainer: {
     ...StyleSheet.absoluteFill,
@@ -586,28 +785,59 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  sheetBackdropOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.4)',
+    zIndex: 9,
+  },
   footerOverlay: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
+    width: '100%',
     zIndex: 10,
   },
   quickToastCard: {
+    backgroundColor: '#FFFFFF',
+    width: '100%',
+    height: '100%',
+    marginHorizontal: 0,
+    marginBottom: 0,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  sheetHandleArea: {
+    width: '100%',
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  sheetHandleBar: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#CBD5E1',
+  },
+  quickToastHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
-    marginBottom: 20,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 15,
-    elevation: 8,
+    width: '100%',
+    paddingVertical: 4,
   },
   quickToastLeft: {
     flexDirection: 'row',
@@ -616,30 +846,108 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   toastDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   toastTitle: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '500',
     color: '#64748B',
   },
   toastName: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#0F172A',
   },
   toastHistoryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 6,
     backgroundColor: '#EFF6FF',
-    borderRadius: 12,
+    borderRadius: 14,
   },
   toastHistoryText: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
     color: Colors.primary,
+  },
+
+  expandedContentContainer: {
+    flex: 1,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  expandedHeaderLine: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  expandedSectionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  fullHistoryLink: {
+    paddingVertical: 2,
+  },
+  fullHistoryLinkText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.primary,
+  },
+  expandedLogScroll: {
+    flex: 1,
+  },
+  emptyLogText: {
+    fontSize: 13,
+    color: '#64748B',
+    textAlign: 'center',
+    marginTop: 20,
+  },
+  recentLogCardItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+  },
+  recentLogLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  logStatusBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  logStatusText: {
+    fontSize: 9,
+    fontWeight: '700',
+  },
+  logItemName: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  logItemReason: {
+    fontSize: 10,
+    color: '#64748B',
+  },
+  logItemTime: {
+    fontSize: 11,
+    color: '#94A3B8',
+    fontWeight: '500',
   },
   modalContainer: {
     flex: 1,

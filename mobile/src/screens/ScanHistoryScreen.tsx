@@ -48,7 +48,9 @@ export const ScanHistoryScreen = () => {
   }, []);
 
   const loadHistory = async () => {
-    setIsLoading(true);
+    if (logs.length === 0) {
+      setIsLoading(true);
+    }
     try {
       const accessCol = database.collections.get<AccessLog>('access_logs');
       const mealCol = database.collections.get<MealLog>('meal_logs');
@@ -211,8 +213,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
   },
   backBtn: {
     padding: 8,
@@ -220,8 +220,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '600',
     color: '#0F172A',
   },
   refreshBtn: {
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#334155',
   },
   emptySubtitle: {
@@ -265,13 +265,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 16,
     marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 6,
-    elevation: 2,
   },
   rowLeft: {
     flexDirection: 'row',
@@ -293,7 +286,7 @@ const styles = StyleSheet.create({
   },
   participantName: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#0F172A',
   },
   roleRow: {
@@ -309,11 +302,11 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   roleText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     color: '#64748B',
     marginLeft: 4,
   },
@@ -327,7 +320,7 @@ const styles = StyleSheet.create({
   },
   timeText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#334155',
   },
   syncIconBox: {
@@ -335,7 +328,7 @@ const styles = StyleSheet.create({
   },
   zoneText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     color: '#94A3B8',
     marginTop: 2,
   },

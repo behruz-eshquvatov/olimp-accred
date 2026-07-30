@@ -23,11 +23,20 @@ export class ZonesService {
   }
 
   async findAll() {
-    return this.prisma.zone.findMany({
+    const zones = await this.prisma.zone.findMany({
       include: {
         allowedCats: true,
+        activeUsers: {
+          where: { isOnline: true }
+        }
       }
     });
+
+    return zones.map(zone => ({
+      ...zone,
+      active: zone.activeUsers.length > 0,
+      activeUsers: undefined // hide internal details if necessary
+    }));
   }
 
   async update(id: string, updateZoneDto: UpdateZoneDto) {

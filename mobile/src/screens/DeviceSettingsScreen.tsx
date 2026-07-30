@@ -65,29 +65,7 @@ export const DeviceSettingsScreen = () => {
   };
 
   const handleLogout = () => {
-    if (pendingLogsCount > 0) {
-      Alert.alert(
-        '⚠️ WARNING! UNSYNCED LOGS PRESENT',
-        `There are ${pendingLogsCount} unsynced scan logs. Logging out now will delete them permanently! Please synchronize before logging out.`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { 
-            text: 'Logout anyway (Delete logs)', 
-            style: 'destructive', 
-            onPress: () => logout() 
-          }
-        ]
-      );
-    } else {
-      Alert.alert(
-        'Logout',
-        'Are you sure you want to end the operator session?',
-        [
-          { text: 'No', style: 'cancel' },
-          { text: 'Yes, Logout', style: 'destructive', onPress: () => logout() }
-        ]
-      );
-    }
+    logout();
   };
 
   const formatLastSync = (ts: number | null) => {
@@ -124,7 +102,7 @@ export const DeviceSettingsScreen = () => {
 
             <View style={styles.diagRow}>
               <View style={styles.diagLeft}>
-                <ShieldCheck size={20} color="#10B981" />
+                <ShieldCheck size={20} color={Colors.primary} />
                 <Text style={styles.diagLabel}>App Version</Text>
               </View>
               <Text style={styles.diagValue}>v1.0.0 (OlimpAccred)</Text>
@@ -134,7 +112,7 @@ export const DeviceSettingsScreen = () => {
 
             <View style={styles.diagRow}>
               <View style={styles.diagLeft}>
-                <Clock size={20} color="#F59E0B" />
+                <Clock size={20} color={Colors.primary} />
                 <Text style={styles.diagLabel}>Device Time</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
@@ -151,7 +129,7 @@ export const DeviceSettingsScreen = () => {
 
             <View style={styles.diagRow}>
               <View style={styles.diagLeft}>
-                <Wifi size={20} color="#10B981" />
+                <Wifi size={20} color={Colors.primary} />
                 <Text style={styles.diagLabel}>Network Status</Text>
               </View>
               <View style={styles.onlineBadge}>
@@ -160,47 +138,7 @@ export const DeviceSettingsScreen = () => {
             </View>
           </View>
 
-          {/* Sync Management */}
-          <Text style={[styles.sectionTitle, { marginTop: 24 }]}>SYNC MANAGEMENT</Text>
-          <View style={styles.card}>
-            <View style={styles.syncStatusRow}>
-              <View>
-                <Text style={styles.syncStatusTitle}>Pending Offline Logs</Text>
-                <Text style={styles.syncStatusSubtitle}>
-                  Last synchronized: {formatLastSync(lastSyncTimestamp)}
-                </Text>
-              </View>
-              <View style={[styles.countBadge, pendingLogsCount > 0 && styles.countBadgeWarning]}>
-                <Text style={[styles.countText, pendingLogsCount > 0 && styles.countTextWarning]}>
-                  {pendingLogsCount}
-                </Text>
-              </View>
-            </View>
 
-            {pendingLogsCount > 0 && (
-              <View style={styles.warningBox}>
-                <AlertTriangle size={18} color="#D97706" />
-                <Text style={styles.warningText}>
-                  {pendingLogsCount} logs waiting to be uploaded to server.
-                </Text>
-              </View>
-            )}
-
-            <TouchableOpacity 
-              style={styles.forceSyncBtn} 
-              onPress={handleForceSync}
-              disabled={isSyncing}
-            >
-              {isSyncing ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <>
-                  <RefreshCw size={18} color="#FFFFFF" />
-                  <Text style={styles.forceSyncBtnText}>Force Sync Now</Text>
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
 
           {/* Hardware Toggles */}
           <Text style={[styles.sectionTitle, { marginTop: 24 }]}>HARDWARE TOGGLES</Text>
@@ -216,8 +154,8 @@ export const DeviceSettingsScreen = () => {
               <Switch 
                 value={soundEnabled} 
                 onValueChange={toggleSound} 
-                trackColor={{ false: '#CBD5E1', true: '#93C5FD' }}
-                thumbColor={soundEnabled ? Colors.primary : '#F1F5F9'}
+                trackColor={{ false: '#CBD5E1', true: '#297294' }}
+                thumbColor={soundEnabled ? '#FFFFFF' : '#F1F5F9'}
               />
             </View>
 
@@ -234,8 +172,8 @@ export const DeviceSettingsScreen = () => {
               <Switch 
                 value={hapticEnabled} 
                 onValueChange={toggleHaptic}
-                trackColor={{ false: '#CBD5E1', true: '#93C5FD' }}
-                thumbColor={hapticEnabled ? Colors.primary : '#F1F5F9'}
+                trackColor={{ false: '#CBD5E1', true: '#297294' }}
+                thumbColor={hapticEnabled ? '#FFFFFF' : '#F1F5F9'}
               />
             </View>
           </View>
@@ -268,8 +206,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
   },
   backBtn: {
     padding: 8,
@@ -277,8 +213,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '600',
     color: '#0F172A',
   },
   scrollView: {
@@ -291,7 +227,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#64748B',
     letterSpacing: 0.8,
     marginBottom: 10,
@@ -299,15 +235,8 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 18,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 6,
-    elevation: 2,
   },
   diagRow: {
     flexDirection: 'row',
@@ -322,12 +251,12 @@ const styles = StyleSheet.create({
   },
   diagLabel: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '500',
     color: '#334155',
   },
   diagValue: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '600',
     color: '#0F172A',
   },
   driftText: {
@@ -337,15 +266,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   onlineBadge: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#F1F5F9',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
   },
   onlineText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#065F46',
+    fontWeight: '600',
+    color: Colors.primary,
   },
   divider: {
     height: 1,
@@ -359,8 +288,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   syncStatusTitle: {
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '600',
     color: '#0F172A',
   },
   syncStatusSubtitle: {
@@ -369,7 +298,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   countBadge: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: '#F1F5F9',
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 12,
@@ -378,8 +307,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF3C7',
   },
   countText: {
-    fontSize: 16,
-    fontWeight: '900',
+    fontSize: 15,
+    fontWeight: '600',
     color: Colors.primary,
   },
   countTextWarning: {
@@ -393,12 +322,10 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
     marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#FEF3C7',
   },
   warningText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     color: '#B45309',
     flex: 1,
   },
@@ -412,8 +339,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   forceSyncBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
     color: '#FFFFFF',
   },
   toggleRow: {
@@ -429,8 +356,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   toggleTitle: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
     color: '#0F172A',
   },
   toggleSubtitle: {
@@ -444,15 +371,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
     paddingVertical: 16,
     borderRadius: 16,
     marginTop: 32,
-    borderWidth: 1,
-    borderColor: '#FEE2E2',
   },
   logoutText: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '600',
     color: '#EF4444',
   },
 });
