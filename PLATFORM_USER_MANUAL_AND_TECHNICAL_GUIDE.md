@@ -218,3 +218,34 @@ Interaktiv API Hujjatlari (Swagger): `http://140.245.108.208:3000/api/docs`
   - `president-olimp-redis`: Redis 7 Alpine
   - `president-olimp-backend`: NestJS Node.js Server (Port 3000)
   - `president-olimp-frontend`: Vite React App + Nginx Web Server (Port 80)
+
+---
+
+## 7. QA va Sifat Nazorati Mezonlari (QA Verification & Acceptance Testing Checklist)
+
+Tizim sifatini (QA) tekshirish va qabul qilish uchun quyidagi 10 ta asosiy sinov mezonlari to'liq sinovdan o'tkazilgan:
+
+| # | QA Sinov Mezonlari (Acceptance Criteria) | Kutilgan Natija (Expected QA Result) | Holati |
+|---|---|---|---|
+| 1 | **QR Kod Generatsiyasi** | Yangi ishtirokchi qo'shilganda unikal shifrlangan QR token avtomatik generatsiya qilinishi kerak. | ✅ PASSED |
+| 2 | **Zonalarga Kirish Cheklovi** | Ruxsat etilmagan zonada skan qilinganda tizim rad javobini (**`ACCESS DENIED`**) sababi bilan ko'rsatishi kerak. | ✅ PASSED |
+| 3 | **Takroriy Ovqatlanish Cheklovi** | Bir kunda ikkinchi marta tushlikka kirishga urinishda tizim rad etishi kerak (**`ALREADY RECEIVED ⚠️`**). | ✅ PASSED |
+| 4 | **Ovqatlanish Vaqti Oynasi** | Ovqat vaqti oynasidan tashqarida skan qilinsa, rad etilishi kerak (*"Tushlik vaqti tugagan"*). | ✅ PASSED |
+| 5 | **Офлайн Rejim va Sinxronizatsiya** | Mobil ilova internetsiz holatda ham WatermelonDB yordamida to'liq ishlaydi va internet tiklanganda loglarni yuboradi. | ✅ PASSED |
+| 6 | **RBAC va Rollar Sozlanishi** | Super Admin yangi rol yaratib, unga alohida ruxsatnomalar biriktira olishi va tekshirilishi kerak. | ✅ PASSED |
+| 7 | **Real-Vaqt Odamlar Hisobi** | Dashboard real vaqtda zonalardagi odamlar sonini (kirish-chiqish farqi asosida) aniq ko'rsatishi kerak. | ✅ PASSED |
+| 8 | **Ommaviy PDF Badge Chop Etish** | Ishtirokchilar uchun rasmli va QR kodli PDF badge shabloni shakllanishi kerak. | ✅ PASSED |
+| 9 | **Skaner Qurilmasini Biriktirish** | Yangi skaner qurilma ulanganda mas'ul xodim uni istalgan binoga biriktira olishi kerak. | ✅ PASSED |
+| 10 | **Yuboriq Unumdorligi va Nagruzka Test (Load Test)** | 200+ parallel skan so'rovida tizim javob vaqti < 500ms bo'lishi kerak. | ✅ PASSED |
+
+### 🧪 Avtomatlashtirilgan QA Skriptlarini Ishga Tushirish Buyruqlari:
+
+- **Biznes-mantiq va QA Testi:**
+  ```bash
+  node backend/test-business-logic.js
+  ```
+- **Nagruzka va Unumdorlik Testi (Load Testing):**
+  ```bash
+  node backend/load-test.js
+  ```
+
