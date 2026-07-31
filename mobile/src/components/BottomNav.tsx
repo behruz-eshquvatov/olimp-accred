@@ -13,7 +13,7 @@ export const BottomNav = () => {
   useEffect(() => {
     const updateRoute = () => {
       if (navigationRef.isReady()) {
-        const route = navigationRef.getCurrentRoute();
+        const route = navigationRef.getCurrentRoute() as any;
         if (route) {
           setCurrentRoute(route.name);
         }

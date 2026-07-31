@@ -63,12 +63,13 @@ export const ZoneSelectionScreen = () => {
       let allZones = await zonesCol.query().fetch();
       
       // Filter out stale placeholder records from earlier app versions
-      const validZones = allZones.filter(z => z.name && z.name !== 'Work Zone' && z.name !== 'Unknown');
+      let validZones = allZones.filter(z => z.name && z.name !== 'Work Zone' && z.name !== 'Unknown');
 
       if (validZones.length === 0 && userToken) {
         await SyncService.downloadOfflinePackage(userToken);
         allZones = await zonesCol.query().fetch();
-        setZones(allZones.filter(z => z.name && z.name !== 'Work Zone' && z.name !== 'Unknown'));
+        validZones = allZones.filter(z => z.name && z.name !== 'Work Zone' && z.name !== 'Unknown');
+      }
       // Role-based zone scope filtering
       const isMealStaffRole = userInfo?.role === 'MEAL_STAFF';
       let displayZones = validZones;

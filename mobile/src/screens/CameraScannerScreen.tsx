@@ -69,7 +69,7 @@ export const CameraScannerScreen = () => {
   const [flashOn, setFlashOn] = useState(false);
   const scanTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { activeZone, deviceId, soundEnabled, hapticEnabled, timeDriftOffset } = useAppStore();
+  const { activeZone, deviceId, soundEnabled, hapticEnabled, timeDriftOffset, userInfo } = useAppStore();
 
   const [scanModal, setScanModal] = useState<ScanModalState>({
     visible: false,
@@ -128,7 +128,7 @@ export const CameraScannerScreen = () => {
       const accessCol = database.collections.get<AccessLog>('access_logs');
       const pCol = database.collections.get<Participant>('participants');
 
-      const logs = await accessCol.query(Q.experimentalOrderBy('timestamp', Q.desc), Q.experimentalTake(10)).fetch();
+      const logs = await accessCol.query(Q.sortBy('timestamp', Q.desc), Q.take(10)).fetch();
       const allP = await pCol.query().fetch();
       const pMap = new Map(allP.map(p => [p.id, p]));
 
@@ -726,6 +726,18 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  backBtn: {
+    padding: 8,
+    backgroundColor: 'transparent',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerZoneTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
   },
   reticleContainer: {
     ...StyleSheet.absoluteFill,

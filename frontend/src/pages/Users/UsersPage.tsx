@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { 
-  Users, Search, Loader2, Smartphone, Monitor, MapPin, Edit, Trash2, Key, AlertTriangle, ArrowUpDown, Plus, UserPlus, RefreshCw
+  Users, Search, Loader2, Smartphone, Monitor, MapPin, Edit, Trash2, Key, AlertTriangle, ArrowUpDown, UserPlus, RefreshCw
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
