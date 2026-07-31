@@ -8,7 +8,7 @@ import AccessLog from '../database/models/AccessLog';
 import MealLog from '../database/models/MealLog';
 import MealSchedule from '../database/models/MealSchedule';
 
-const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
+const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://140.245.108.208/api';
 
 export const SyncService = {
   downloadOfflinePackage: async (token: string) => {
