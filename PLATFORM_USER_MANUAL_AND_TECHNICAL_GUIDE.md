@@ -5,18 +5,7 @@
 **Live Production URL:** [http://140.245.108.208](http://140.245.108.208)  
 **Backend API Base URL:** `http://140.245.108.208:3000/api`  
 **Interactive Swagger API Docs:** [http://140.245.108.208:3000/api/docs](http://140.245.108.208:3000/api/docs)  
-**Android Mobile App Build:** [Expo EAS Build #1bbdc93f](https://expo.dev/accounts/behruzbeck/projects/mobile/builds/1bbdc93f-54fe-4fe8-8c06-444a98e9214c)  
 **Document Version:** 1.0.0  
-
----
-
-### 📱 Android Mobile Scanner App Installation
-
-Scan the QR code below using an Android phone camera or open the link to download and install the Mobile Scanner App APK:
-
-![Android Mobile App Installation QR Code](mobile/assets/eas-build-qr.png)
-
-🔗 **Direct APK Download Link:** [https://expo.dev/accounts/behruzbeck/projects/mobile/builds/1bbdc93f-54fe-4fe8-8c06-444a98e9214c](https://expo.dev/accounts/behruzbeck/projects/mobile/builds/1bbdc93f-54fe-4fe8-8c06-444a98e9214c)
 
 ---
 
