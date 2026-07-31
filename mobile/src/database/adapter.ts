@@ -1,21 +1,9 @@
-import { Platform } from 'react-native';
-import SQLiteAdapter from '@nozbe/watermelondb/adapters/sqlite';
-import LokiJSAdapter from '@nozbe/watermelondb/adapters/lokijs';
-import schema from './schema';
+// This file is intentionally a stub.
+// Metro bundler resolves platform-specific files FIRST:
+//   - Android/iOS: adapter.native.ts (SQLiteAdapter)
+//   - Web:         adapter.web.ts (LokiJSAdapter)
+// This generic file should never be loaded at runtime.
+import { DatabaseAdapter } from '@nozbe/watermelondb/adapters/type';
 
-const adapter = Platform.select<any>({
-  web: new LokiJSAdapter({
-    schema,
-    useWebWorker: false,
-    useIncrementalIndexedDB: true,
-    onQuotaExceededError: (error) => console.error('Quota exceeded', error),
-    onSetUpError: (error) => console.error('Loki setup error', error),
-  }),
-  default: new SQLiteAdapter({
-    schema,
-    jsi: true,
-    onSetUpError: (error) => console.error('Failed to setup WatermelonDB adapter:', error),
-  }),
-}) as any;
-
+const adapter: DatabaseAdapter = null as any;
 export default adapter;

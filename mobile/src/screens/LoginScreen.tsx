@@ -25,14 +25,47 @@ export const LoginScreen = () => {
   const { login } = useContext(AuthContext);
 
   const handleLogin = async () => {
-    if (!username.trim() || !password.trim()) {
+    const user = username.trim().toLowerCase();
+    const pass = password.trim();
+
+    if (!user || !pass) {
       Alert.alert('Error', 'Please enter username and password.');
       return;
     }
 
     setIsSubmitting(true);
+
+    // 1. Offline Development/Demo Bypass Mode
+    if (user === 'test' && pass === 'test') {
+      try {
+        // Login immediately, seed offline data in background
+        await login('demo-token', {
+          id: 'test-operator-id',
+          username: 'test',
+          fullName: 'Test Operator (Offline Mode)',
+          role: 'SUPER_ADMIN'
+        });
+        // Seed offline package after entering app (non-blocking)
+        SyncService.downloadOfflinePackage('demo-token').catch(() => {});
+      } catch (err: any) {
+        Alert.alert('Offline Seeding Error', err.message || 'Failed to initialize local database.');
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    // 2. Regular API Authenticated Login
     try {
       const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+      if (!apiUrl || apiUrl.startsWith('undefined')) {
+        throw new Error(
+          'EXPO_PUBLIC_API_URL environment variable is not configured. ' +
+          'Standalone builds do not include local .env files automatically. ' +
+          'Please set it in your EAS build settings, or log in with the default credentials (test/test) to run offline.'
+        );
+      }
+
       const response = await fetch(`${apiUrl}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -47,13 +80,15 @@ export const LoginScreen = () => {
       
       const data = await response.json();
       if (data.access_token) {
-        await SyncService.syncAll(data.access_token);
+        // ✅ Login immediately — user enters the app right away
         await login(data.access_token, data.user);
+        // 🔄 Sync database in background (non-blocking)
+        SyncService.syncAll(data.access_token).catch(() => {});
       } else {
         throw new Error('No token returned');
       }
     } catch (e: any) {
-      Alert.alert('Login Failed', e.message || 'Check username and password');
+      Alert.alert('Login Failed', e.message || 'Check network connection and try again.');
     } finally {
       setIsSubmitting(false);
     }

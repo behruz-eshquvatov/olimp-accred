@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
   pendingText: { color: '#FFFFFF', fontSize: 11, fontWeight: '600' },
 
   scrollView: { flex: 1 },
-  scrollContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 40 },
+  scrollContent: { paddingHorizontal: 16, paddingTop: 28, paddingBottom: 40 },
   
   sectionHeaderBox: {
     flexDirection: 'row',
@@ -504,6 +504,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   zonesSlider: {
+    paddingLeft: 4,
     paddingRight: 50,
     paddingVertical: 12,
     gap: 14,

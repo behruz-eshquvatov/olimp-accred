@@ -10,6 +10,7 @@ import {
   SafeAreaView,
   Alert,
   Animated,
+  ActivityIndicator,
   PanResponder,
   ScrollView
 } from 'react-native';
@@ -184,10 +185,9 @@ export const CameraScannerScreen = () => {
   }, [activeZone]);
 
   useEffect(() => {
-    if (!permission) {
-      requestPermission();
-    }
-  }, [permission, requestPermission]);
+    // Request camera permission immediately on mount
+    requestPermission();
+  }, []);
 
   const triggerHaptic = (pattern: number | number[]) => {
     if (!hapticEnabled) return;
@@ -422,7 +422,11 @@ export const CameraScannerScreen = () => {
     }
   };
 
-  if (!permission) return <View style={styles.container} />;
+  if (!permission) return (
+    <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <ActivityIndicator size="large" color="#FFFFFF" />
+    </View>
+  );
 
   if (!permission.granted) {
     return (

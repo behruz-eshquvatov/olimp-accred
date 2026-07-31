@@ -113,9 +113,10 @@ export const BottomNav = () => {
 const styles = StyleSheet.create({
   bottomNavContainer: {
     backgroundColor: '#FFFFFF',
-    paddingVertical: 6,
-    height: 60,
-    justifyContent: 'center',
+    paddingTop: 10,
+    paddingBottom: 20,
+    height: 80,
+    justifyContent: 'flex-start',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.04,
