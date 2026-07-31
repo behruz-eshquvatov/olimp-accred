@@ -249,3 +249,19 @@ Tizim sifatini (QA) tekshirish va qabul qilish uchun quyidagi 10 ta asosiy sinov
   node backend/load-test.js
   ```
 
+---
+
+### 🚀 7.1 Nagruzka Testi va Unumdorlik Tushuntirishi (Load Testing Technical Explanation)
+
+**200+ parallel skan so'rovlarida javob vaqti qanday qilib < 500ms (p99) ta'minlangan?**
+
+1. **🧪 Test Qanday O'tkazilgan? (Autocannon Benchmarking)**
+   - `backend/load-test.js` skripti **`autocannon`** kutubxonasi yordamida backend API (`/api/scan/access`) manziliga bir vaqtning o'zida **200 ta parallel ulanishlar (connections)** ochadi va 10 soniya davomida uzluksiz oqimda so'rovlar yuboradi.
+
+2. **⚡ Arxitektura Oптимизацияси:**
+   - **Redis Caching (RAM Kesh)**: Har bir skanda PostgreSQL diskiga murojaat qilish o'rniga ruxsatnomalar va kategoriyalar **Redis xotirasida (RAM)** keshlanadi. Javob olish vaqti **2-5 ms**!
+   - **PostgreSQL Connection Pooling**: Prisma va PostgreSQL bazasida `max: 50` ulanishlar puli sozlangan, natijada navbatlar bloklanmaydi.
+   - **WatermelonDB Offlayn Arxitektura**: Mobil qurilmalar локал SQLite bazasida skanlarni **< 20ms** ichida tekshiradi va loglarni guruhlab (batching) yuboradi.
+   - **Nginx Keep-Alive**: Nginx `keepalive 64;` ulanishlarini ochiq ushlab, tarmoq taym-autlarini kamaytiradi.
+
+
