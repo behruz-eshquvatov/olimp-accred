@@ -5,7 +5,18 @@
 **Jonli server (Production URL):** [http://140.245.108.208](http://140.245.108.208)  
 **Backend API URL:** `http://140.245.108.208:3000/api`  
 **Interaktiv Swagger API Hujjatlari:** [http://140.245.108.208:3000/api/docs](http://140.245.108.208:3000/api/docs)  
+**Android Mobil Ilova Yig'ilmasi (Build):** [Expo EAS Build #1bbdc93f](https://expo.dev/accounts/behruzbeck/projects/mobile/builds/1bbdc93f-54fe-4fe8-8c06-444a98e9214c)  
 **Hujjat versiyasi:** 1.0.0  
+
+---
+
+### 📱 Android Mobil Skaner Ilovasini O'rnatish (Installation)
+
+Android telefoningiz kamerasidan foydalanib quyidagi QR kodni skanerlang yoki to'g'ridan-to'g'ri ilovani (APK) yuklab olish havolasini bosing:
+
+![Android Mobil Ilovani Yuklab Olish QR Kodi](mobile/assets/eas-build-qr.png)
+
+🔗 **To'g'ridan-to'g'ri APK Yuklab Olish Havolasi:** [https://expo.dev/accounts/behruzbeck/projects/mobile/builds/1bbdc93f-54fe-4fe8-8c06-444a98e9214c](https://expo.dev/accounts/behruzbeck/projects/mobile/builds/1bbdc93f-54fe-4fe8-8c06-444a98e9214c)
 
 ---
 
