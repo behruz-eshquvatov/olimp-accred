@@ -110,6 +110,27 @@ The Mobile Scanner App is built with React Native, Expo Camera, and WatermelonDB
 - Hardware toggles (Sound, Haptic Feedback) styled in neutral steel blue (`#297294`).
 - Soft red Logout button with confirmation modal.
 
+### 3.6 Build & Environment Configuration (EAS Build)
+For local development, the API endpoint is read from the local `.env` file. However, because cloud-based EAS builds do not include local `.env` files, standalone builds must have their environment variables defined directly inside the EAS profile configuration.
+
+In `eas.json`, make sure you have the environment variable configured under the `preview` profile:
+```json
+{
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://YOUR_BACKEND_PUBLIC_IP_OR_DOMAIN/api"
+      }
+    }
+  }
+}
+```
+If this environment variable is missing, the mobile application's login screen will gracefully intercept the issue and show a configuration alert rather than throwing an unhandled low-level Java exception.
+
 ---
 
 ## 4. Handling Special Cases & Edge Cases
