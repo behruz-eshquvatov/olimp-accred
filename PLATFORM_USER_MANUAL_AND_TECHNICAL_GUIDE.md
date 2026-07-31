@@ -1,119 +1,116 @@
-# 📖 QR Badge Accreditation & Entry Control System
-## Comprehensive User Manual, System Architecture & Operational Guide
+# 📖 QR Badge Akkreditatsiya va Kirish Nazorati Tizimi
+## Tizimdan Foydalanish Bo'yicha Mukammal Qo'llanma va Texnik Hujjat
 
-**System Name:** QR Badge Accreditation, Zone Access Control & Meal Monitoring System  
-**Live Production URL:** [http://140.245.108.208](http://140.245.108.208)  
-**Backend API Base URL:** `http://140.245.108.208:3000/api`  
-**Interactive Swagger API Docs:** [http://140.245.108.208:3000/api/docs](http://140.245.108.208:3000/api/docs)  
-**Document Version:** 1.0.0  
+**Tizim nomi:** Musobaqa va tadbirlar uchun QR Badge akkreditatsiya, zonalarga kirish nazorati va ovqatlanish monitoringi tizimi  
+**Jonli server (Production URL):** [http://140.245.108.208](http://140.245.108.208)  
+**Backend API URL:** `http://140.245.108.208:3000/api`  
+**Interaktiv Swagger API Hujjatlari:** [http://140.245.108.208:3000/api/docs](http://140.245.108.208:3000/api/docs)  
+**Hujjat versiyasi:** 1.0.0  
 
 ---
 
-## 1. Quick Start & Access Credentials
+## 1. Tezkor Boshlash va Tizimga Kirish (Login & Passwords)
 
-The system implements Role-Based Access Control (RBAC). Below are the pre-configured sample credentials seeded for testing and operations:
+Tizimda moslashuvchan Rolga asoslangan ruxsatnoma tizimi (RBAC) qo'llanilgan. Quyida sinov va foydalanish uchun mavjud namonaviy foydalanuvchi ma'lumotlari berilgan:
 
-### 🔑 User Role Credentials Table
+### 🔑 Tizim Rollari va Kirish Ma'lumotlari Jadvali
 
-| Role | Username | Password | Web Dashboard Access | Mobile Scanner App Focus |
+| Rol | Login (Username) | Parol | Veb Admin Panel Huquqlari | Mobil Skaner Ilovasi Foydalanish Yo'nalishi |
 | :--- | :--- | :--- | :--- | :--- |
-| **SUPER_ADMIN** | `admin` | `admin` | **Full Access** (All Pages, Users, Settings, Password Recovery) | Full Access (Can select any checkpoint & scan) |
-| **OPERATOR** (Security Guard) | `operator1` | `operator123` | Limited (Dashboard & Participant Directory) | **Security Gate Focus** (`GATE-01`, `VIP Gate`) |
-| **ZONE_MANAGER** (Supervisor) | `zone_mgr` | `operator123` | Medium (Dashboard, Participants, Zones) | **Zone Oversight** & Checkpoint Scanning |
-| **MEAL_STAFF** (Catering Officer) | `meal_staff` | `operator123` | Limited (Dashboard & Participant List) | **Dining Hall Focus** (`Main Dining Hall`, `REST-01`) |
-| **MOBILE TEST GUARD** | `test` | `test1234` | Limited | General Security Gate Scanning |
+| **SUPER_ADMIN** | `admin` | `admin` | **To'liq kirish** (Barcha sahifalar, foydalanuvchilar, sozlamalar, parollarni tiklash) | To'liq kirish (Istalgan post va zonani tanlab skan qilish) |
+| **OPERATOR** (Xavfsizlik Xodimi / Qo'riqchi) | `operator1` | `operator123` | Cheklangan (Dashboard va Ishtirokchilar ro'yxati) | **Kirish Postlari / Darvozalar** (`GATE-01`, `VIP Gate`) |
+| **ZONE_MANAGER** (Bino/Zona Nazoratchisi) | `zone_mgr` | `operator123` | O'rta (Dashboard, Ishtirokchilar, Zonalarni ko'rish) | **Belgilangan Bino / Zona Nazorati** |
+| **MEAL_STAFF** (Oshxona / Ovqatlanish Xodimi) | `meal_staff` | `operator123` | Cheklangan (Dashboard va Ishtirokchilar ro'yxati) | **Faqat Oshxona / Ovqatlanish Punktlari** (`Main Dining Hall`, `REST-01`) |
+| **MOBILE TEST GUARD** | `test` | `test1234` | Cheklangan | Kirish darvozalari skaneri |
 
 ---
 
-## 2. Web Admin Dashboard — Page-by-Page Breakdown
+## 2. Veb Admin Panel — Sahifalar Bo'yicha To'liq Sharh
 
-The Web Admin Dashboard is hosted at `http://140.245.108.208` and built using React, Vite, and TailwindCSS with a clean glassmorphic theme.
+Veb Admin panel `http://140.245.108.208` manzilida joylashgan bo'lib, React, Vite va TailwindCSS texnologiyalarida yaratilgan.
 
-### 2.1 `/login` — Authentication Screen
-- **Functionality**: Secure JWT login with token storage and automatic redirect.
-- **Client Presence**: Automatically pings presence on login, marking the account active in the System Access directory.
+### 2.1 `/login` — Tizimga Kirish Sahifasi
+- **Vazifasi**: Foydalanuvchi logini va parolini tekshirib, xavfsiz JWT token beradi.
+- **Onlayn Xabarnoma**: Tizimga kirilgan zahoti backendga xabar yuborib, foydalanuvchini `🟢 Online | Web` holatiga o'tkazadi.
 
-### 2.2 `/dashboard` — Live Analytics & Real-Time Monitoring
-- **Real-Time Occupancy Counters**: Displays live in-venue headcount calculated from IN/OUT scan events across all zones.
-- **Scan Activity Stream**: Live feed of recent scan attempts with participant photos, category colors, and status badges.
-- **Heartbeat Status**: Pings `/auth/ping` every 8 seconds to maintain active presence (`🟢 Online | Web (Just now)`).
+### 2.2 `/dashboard` — Real-Vaqt Statistika va Analitika
+- **Zonalardagi Odamlar Hisoblagichi**: Barcha kirish va chiqish skanlari asosida binolarda hozirda qancha odam borligini real vaqtda hisoblaydi.
+- **Skanerlash Oqimi (Live Feed)**: Oxirgi skan qilingan ishtirokchilar rasmi, ismi, kategoriya rangi va ruxsat berilgan/rad etilganlik holatini ko'rsatadi.
+- **Onlayn Pulse**: Har 8 sekundda serverga heartbeat pings yuborib, seansni faol ushlaydi.
 
-### 2.3 `/participants` — Participant Directory & Badge Printing
-- **CRUD Operations**: Add, edit, block, or delete athletes, coaches, referees, VIPs, and media personnel.
-- **QR Code Generation**: Automatically generates a secure, signed cryptographic QR token for every participant.
-- **Bulk CSV/Excel Import**: Batch register hundreds of participants at once.
-- **PDF Badge Export**: Generates print-ready PDF badges with photo, name, category color strip, and QR code.
+### 2.3 `/participants` — Ishtirokchilar Ro'yxati va Badge Chop Etish
+- **Boshqaruv (CRUD)**: Sportchilar, murabbiylar, hakamlar, VIP va OAV vakillarini ro'yxatga olish, tahrirlash yoki bloklash.
+- **QR Kod Generatsiyasi**: Har bir ishtirokchi uchun shifrlangan unikal QR token yaratadi.
+- **Ommaviy Import (Excel/CSV)**: Yuzlab ishtirokchilarni bir vaqtning o'zida fayldan yuklash.
+- **PDF Badge Chop Etish**: Chop etishga tayyor, rasm, F.I.Sh, kategoriya rang kodi va QR kodli PDF badge shakllantiradi.
 
-### 2.4 `/zones` — Zone & Building Management
-- **Zone Configuration**: Create and manage venue zones (e.g. `Main Arena`, `VIP Lounge`, `Press Center`, `Dining Hall`).
-- **IN/OUT Mode Setting**: Configure whether checkpoints track strict entry/exit count.
-- **Access List Linkage**: View linked categories allowed into each zone.
+### 2.4 `/zones` — Zonalar va Binolarni Boshqarish
+- **Zona Sozlamalari**: Bino va zonalarni yaratish (masalan: `Asosiy Arena`, `VIP Zali`, `Matbuot Markazi`, `Oshxona`).
+- **Kirish/Chiqish (IN/OUT) Rejimi**: Darvozada qat'iy kirish-chiqish hisobini yoqish/o'chirish.
 
-### 2.5 `/reports` — Scan Logs & Audit Trail
-- **Access Logs**: Complete history of all gate entry attempts with filterable results (Granted vs Denied).
-- **Meal Logs**: Detailed audit of breakfast, lunch, and dinner validations.
-- **Export Options**: Download filtered logs to Excel (`.xlsx`) or CSV.
+### 2.5 `/reports` — Hisobotlar va Audit Tarixi
+- **Kirish Tarixi (Access Logs)**: Barcha darvozalardan o'tish urinishlari va rad etish sabablari.
+- **Ovqatlanish Tarixi (Meal Logs)**: Nonushta, tushlik va kechki ovqat olish statistikasi.
+- **Eksport**: Hisobotlarni Excel (`.xlsx`) yoki CSV formatida yuklab olish.
 
-### 2.6 `/categories` — Accreditation Categories
-- **Category Control**: Define categories (`ATH` Athlete, `VIP` Very Important Person, `MED` Medical, `STF` Staff, `JRN` Journalist).
-- **Zone Access Assignment**: Select which zones each category is authorized to enter.
-- **Meal Eligibility**: Toggle meal rights on/off per category.
+### 2.6 `/categories` — Akkreditatsiya Kategoriyalari
+- **Kategoriya Boshqaruvi**: Akkreditatsiya turlarini sozlash (`ATH` Sportchi, `VIP` VIP Mehmon, `MED` Tibbiyot, `STF` Xodim, `JRN` Jurnalist).
+- **Zonalarga Ruxsatnomalar**: Qaysi kategoriya qaysi zonalarga kira olishini belgilash.
+- **Ovqatlanish Huquqi**: Kategoriya bo'yicha ovqatlanish ruxsatini yoqish/o'chirish.
 
-### 2.7 `/users` — Staff Management & Live Presence
-- **Staff Directory**: List all system operators and managers.
-- **Real-Time Presence Indicator**:
-  - `🟢 Online | Web (Just now)` — Currently active on the Web Dashboard.
-  - `🟢 Online | Mobile (Just now)` — Currently active on the Mobile Scanner App.
-  - `Offline (X hours ago)` — Inactive account.
-- **Active Location Badge**: Displays the guard's selected work zone (e.g., `📍 Main Gate Entry 01`).
-- **Password Reset**: SuperAdmin can instantly change any staff member's password using the Key icon.
+### 2.7 `/users` — Tizim Xodimlari va Onlayn Holat Monitoringi
+- **Xodimlar Ro'yxati**: Admin va skaner operatorlari ro'yxati.
+- **Real-Vaqt Onlayn Indikatori**:
+  - `🟢 Online | Web (Hozirgina)` — Veb admin panelda faol ishlayotgan xodimlar.
+  - `🟢 Online | Mobile (Hozirgina)` — Mobil skaner ilovasida faol skan qilayotgan qo'riqchilar.
+  - `Offlayn (X soat oldin)` — Faol bo'lmagan foydalanuvchilar.
+- **Biriktirilgan Lokatsiya Belgisi**: Qo'riqchi mobil ilovada tanlagan ish joyi (masalan: `📍 Main Gate Entry 01`).
+- **Parolni Tiklash**: SuperAdmin istalgan xodim kalit belgisini bosib, uning parolini yangilay oladi.
 
-### 2.8 `/settings` — System Settings & Security Audit
-- **Audit Logs**: Full log of administrative actions (who created a zone, edited a user, or reset a password).
-- **Time Sync Monitor**: Server time drift monitoring and global settings.
+### 2.8 `/settings` — Tizim Sozlamalari va Audit Log
+- **Audit Log**: Adminlar tomonidan bajarilgan barcha amallar (kim bino qo'shdi, parolni o'zgartirdi yoki ishtirokchini o'chirdi).
+- **Vaqt Sinxronizatsiyasi**: Server va qurilmalar vaqti tafovuti (Time Drift) monitoringi.
 
 ---
 
-## 3. Mobile Scanner App — Screen-by-Screen Breakdown
+## 3. Mobil Skaner Ilovasi — Ekranlar Sharhi
 
-The Mobile Scanner App is built with React Native, Expo Camera, and WatermelonDB for offline-first resilience.
+Mobil skaner ilovasi React Native, Expo Camera va WatermelonDB (internetsiz офлайн rejim) texnologiyalarida yaratilgan.
 
-### 3.1 Login Screen
-- Authenticates against NestJS API and stores JWT securely.
-- Pings server with `clientType: 'MOBILE'` to register immediate online status.
+### 3.1 Login Ekrani
+- JWT token va foydalanuvchi rolini tekshiradi.
+- Serverga `clientType: 'MOBILE'` yuborib, onlayn holatni ko'rsatadi.
 
-### 3.2 Home Screen (`ZoneSelectionScreen`)
-- **Role-Based Checkpoint Filtering**:
-  - `MEAL_STAFF`: Automatically filters list to **Dining Checkpoints** (`Main Dining Hall`, `REST-01`).
-  - `OPERATOR` / Security Guard: Displays **Security Gate Checkpoints** (`GATE-01`, `VIP Gate`).
-- **Confirmation Modal**: Selecting a zone shows a glassmorphic confirmation popup before activating the camera.
-- **Sync Management Section**: Displays pending offline log counters and a 1-tap **`Force Sync Now`** button.
+### 3.2 Asosiy Ekran (`ZoneSelectionScreen`)
+- **Rolga Asoslangan Filtr**:
+  - `MEAL_STAFF`: Avtomatik ravishda **faqat oshxona nuqtalarini** ko'rsatadi (`Main Dining Hall`, `REST-01`).
+  - `OPERATOR` / Qo'riqchi: **Kirish darvozalarini** ko'rsatadi (`GATE-01`, `VIP Gate`).
+- **Tasdiqlash Oynasi (Modal)**: Ish joyi tanlanganda tasdiqlash popapi chiqadi.
+- **Sinxronizatsiya Bo'limi (Sync Management)**: Yig'ilgan офлайн loglar soni va 1-bosishda **`Force Sync Now`** tugmasi.
 
-### 3.3 Camera Scanner Screen (`CameraScannerScreen`)
-- **Reticle Scanner**: Reticle overlay with flashlight toggle (`Zap`/`ZapOff`).
-- **Role-Aware Scanner UI**:
-  - `MEAL_STAFF`: Displays `<Utensils />` icon with prompt *"Scan badge for meal validation"*.
-  - `OPERATOR`: Displays `<QrCode />` icon with prompt *"Point camera at user badge"*.
-- **Result Modals**:
-  - `MEAL_STAFF`: Displays **MEAL RECEIVED**, **ALREADY RECEIVED ⚠️**, or **MEAL DENIED ❌**.
-  - `OPERATOR`: Displays **ACCESS GRANTED ✅**, **AREA ALREADY ENTERED ⚠️**, or **ACCESS DENIED ❌**.
-- **2-Step Expandable Bottom Sheet**:
-  - Real-time finger grab & drag upwards to **60% height** to inspect recent scan activity.
-  - Back-drop tap-to-close overlay above 60% drawer.
-  - Dragging further to **100% height** navigates to full History screen.
+### 3.3 Kamera Skaner Ekrani (`CameraScannerScreen`)
+- **Tezkor Skaner**: Fonar tugmasi (`Zap`/`ZapOff`) bilan nishon (reticle) ekrani.
+- **Rolga Moslashtirilgan Interfeys**:
+  - `MEAL_STAFF`: `<Utensils />` pichoq-vilka belgisi va *"Ovqatlanish uchun QR skan qiling"* matni.
+  - `OPERATOR`: `<QrCode />` belgisi va *"Nishonni QR kodga qarating"* matni.
+- **Natija Oynalari**:
+  - `MEAL_STAFF`: **OVQAT VALIDATSIYA QILINDI ✅**, **ALLAQACHON OLGAN ⚠️**, yoki **RUXSAT YO'Q ❌**.
+  - `OPERATOR`: **RUXSAT BERILDI ✅**, **ALLAQACHON KIRGAN ⚠️**, yoki **RUXSAT YO'Q ❌**.
+- **2-Bosqichli Tortib Ochiq Tortmacha (Bottom Sheet)**:
+  - Barmog'ingiz bilan yuqoriga **60% balandlikka** tortib, oxirgi skanlarni ko'rish.
+  - Tepadagi qorong'u fonga bosilganda qayta yopilish.
+  - Yana yuqoriga **100% balandlikka** tortilsa — to'liq Tarix sahifasiga o'tish.
 
-### 3.4 History Screen (`ScanHistoryScreen`)
-- View full offline and online scan history with status filtering.
+### 3.4 Skan Tarixi Ekrani (`ScanHistoryScreen`)
+- Barcha офлайн va onlayn skanlar tarixini ko'rish.
 
-### 3.5 Device Settings Screen (`DeviceSettingsScreen`)
-- Diagnostic metrics (Device ID, App Version, Device Time, Network Status).
-- Hardware toggles (Sound, Haptic Feedback) styled in neutral steel blue (`#297294`).
-- Soft red Logout button with confirmation modal.
+### 3.5 Qurilma Sozlamalari Ekrani (`DeviceSettingsScreen`)
+- Qurilma diagnostikasi (ID, Versiya, Vaqt, Tarmoq holati).
+- Ovoz va vibratsiya tugmalari.
+- Yumshoq qizil Rangli Logout (Chiqish) tugmasi va tasdiqlash oynasi.
 
-### 3.6 Build & Environment Configuration (EAS Build)
-For local development, the API endpoint is read from the local `.env` file. However, because cloud-based EAS builds do not include local `.env` files, standalone builds must have their environment variables defined directly inside the EAS profile configuration.
-
-In `eas.json`, make sure you have the environment variable configured under the `preview` profile:
+### 3.6 Mobil Ilovani Yig'ish va Sozlamalar (EAS Build)
+Mobil ilovada server IP manzili `eas.json` faylida ko'rsatilgan:
 ```json
 {
   "build": {
@@ -123,142 +120,90 @@ In `eas.json`, make sure you have the environment variable configured under the 
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://YOUR_BACKEND_PUBLIC_IP_OR_DOMAIN/api"
+        "EXPO_PUBLIC_API_URL": "http://140.245.108.208:3000/api"
       }
     }
   }
 }
 ```
-If this environment variable is missing, the mobile application's login screen will gracefully intercept the issue and show a configuration alert rather than throwing an unhandled low-level Java exception.
 
 ---
 
-## 4. Handling Special Cases & Edge Cases
+## 4. Maxsus va Favqulodda Holatlar (Troubleshooting & Special Cases)
 
-### 🛠️ Case 1: SuperAdmin Lost Password (Emergency Recovery)
-If the SuperAdmin forgets their password and cannot log into the web dashboard:
-1. Connect to the server via SSH:
+### 🛠️ 1-Holat: SuperAdmin Parolini Unutib Qo'ysa
+Agar SuperAdmin parolini unutib, veb admin panelga kira olmasa:
+1. Serverga SSH orqali ulaning:
    ```bash
    ssh -i "ssh-key-2026-07-31.key" ubuntu@140.245.108.208
    ```
-2. Run the built-in SuperAdmin Reset Script:
+2. Parolni tiklash buyrug'ini bajaring:
    ```bash
    sudo docker exec -it president-olimp-backend npm run reset-admin
    ```
-3. The password for `admin` will immediately reset back to `admin`.
+3. `admin` foydalanuvchisining paroli darhol dastlabki `admin` paroliga qaytadi.
 
-### 🛠️ Case 2: Operator / Staff Member Lost Password
-1. SuperAdmin logs into Web Dashboard (`http://140.245.108.208`).
-2. Navigates to **System Access** (`/users`).
-3. Clicks the **Key icon** next to the staff member's name.
-4. Enters a new password and clicks **Save**.
+### 2-Holat: Oddiy Xodim Parolini Unutsa
+1. SuperAdmin Veb Admin Panelga kiradi (`http://140.245.108.208`).
+2. **System Access** (`/users`) bo'limiga o'tadi.
+3. Kerakli xodim yonidagi **Kalit (Key)** belgisini bosadi.
+4. Yangi parol kiritib, **Save** tugmasini bosadi.
 
-### 🛠️ Case 3: Internet Connection Drops (Offline Mode)
-1. Mobile app continues scanning uninterrupted using local WatermelonDB database.
-2. Scan results are validated against local SQLite data.
-3. Pending logs accumulate in background queue.
-4. When internet returns, logs automatically upload or can be manually pushed via **`Force Sync Now`** on Home screen.
+### 3-Holat: Internet Uzilib Qolsa (Offline Mode)
+1. Mobil ilova to'xtab qolmaydi — WatermelonDB локал bazasi orqali skan qilishda davom etadi.
+2. Natijalar xotirada saqlanib boradi.
+3. Internet qaytganida loglar avtomatik yuboriladi yoki Home ekrandagi **`Force Sync Now`** tugmasi bosiladi.
 
-### 🛠️ Case 4: Duplicate Meal Scan Attempt
-1. Athlete scans QR code at 12:30 for Lunch -> Status: **MEAL RECEIVED**.
-2. Athlete scans QR code again at 12:45 for Lunch -> Status: **ALREADY RECEIVED ⚠️** (*"Meal already claimed today at 12:30"*).
+### 4-Holat: Ikkinchi Marta Ovqatlanishga Urinish
+1. Sportchi 12:30 da QR skan qiladi -> **OVQAT BERILDI ✅**.
+2. Sportchi 12:45 da yana skan qiladi -> **ALLAQACHON OLGAN ⚠️** (*"Tushlik allaqachon 12:30 da olingan"*).
 
-### 🛠️ Case 5: Time Drift & Server Clock Protection
-- The mobile app fetches server time drift offset (`timeDriftOffset`) on startup.
-- Local scan validations use `Date.now() + timeDriftOffset` to prevent guards from changing their phone clock to bypass meal time windows.
+### 5-Holat: Telefon Vaqtini O'zgartirib G'irromlik Qilishdan Himoya
+- Mobil ilova ishga tushganda server vaqtini o'qiydi (`timeDriftOffset`).
+- Tekshiruvlar telefon soatiga emas, server soatiga tayangan holda bajariladi.
 
 ---
 
-## 5. Technical Architecture & Endpoints
+## 5. Texnik Arxitektura va API Endpointlar
 
-### 5.1 Frontend Web Routes
+### 5.1 Veb Marshrutlar (Frontend Routes)
 
-| Path | Element / Component | Access Level |
+| Yo'l (Path) | Sahifa Komponenti | Ruxsat Darajasi |
 | :--- | :--- | :--- |
-| `/login` | `LoginPage` | Public |
-| `/dashboard` | `DashboardPage` | All Authenticated Roles |
-| `/participants` | `ParticipantsPage` | All Authenticated Roles |
-| `/zones` | `ZonesPage` | SuperAdmin & Zone Manager |
-| `/reports` | `ReportsPage` | SuperAdmin & Zone Manager |
+| `/login` | `LoginPage` | Ochiq |
+| `/dashboard` | `DashboardPage` | Barcha Tizim Foydalanuvchilari |
+| `/participants` | `ParticipantsPage` | Barcha Tizim Foydalanuvchilari |
+| `/zones` | `ZonesPage` | SuperAdmin va Zona Menejeri |
+| `/reports` | `ReportsPage` | SuperAdmin va Zona Menejeri |
 | `/categories` | `CategoriesPage` | SuperAdmin |
 | `/users` | `UsersPage` | SuperAdmin |
 | `/settings` | `SettingsPage` | SuperAdmin |
 
-### 5.2 NestJS Backend API Endpoints & Swagger
+### 5.2 NestJS Backend API Endpointlari
 
-Interactive Swagger Documentation: `http://140.245.108.208:3000/api/docs`
+Interaktiv API Hujjatlari (Swagger): `http://140.245.108.208:3000/api/docs`
 
-| Method | Endpoint | Description |
+| Metod | Endpoint | Tavsifi |
 | :--- | :--- | :--- |
-| `POST` | `/api/auth/login` | Staff authentication & JWT issuance |
-| `POST` | `/api/auth/ping` | Real-time presence heartbeat (`clientType: WEB \| MOBILE`) |
-| `GET` | `/api/auth/users` | List all staff with presence status & location badges |
-| `POST` | `/api/auth/reset-password` | Reset staff password (SuperAdmin only) |
-| `GET` | `/api/participants` | Fetch participant directory |
-| `POST` | `/api/participants` | Register new participant |
-| `POST` | `/api/scan/access` | Validate & record gate access scan |
-| `POST` | `/api/scan/meal` | Validate & record meal scan |
-| `GET` | `/api/sync/offline-package` | Download full offline database package for WatermelonDB |
-| `POST` | `/api/sync/upload-logs` | Upload offline scan logs from mobile app |
+| `POST` | `/api/auth/login` | Xodimlarni autentifikatsiya qilish va JWT berish |
+| `POST` | `/api/auth/ping` | Real-vaqt onlayn heartbeat pings (`clientType: WEB \| MOBILE`) |
+| `GET` | `/api/auth/users` | Xodimlar ro'yxati, onlayn holati va lokatsiyasi |
+| `POST` | `/api/auth/reset-password` | Parolni o'zgartirish (SuperAdmin uchun) |
+| `GET` | `/api/participants` | Ishtirokchilar ro'yxatini olish |
+| `POST` | `/api/participants` | Yangi ishtirokchi qo'shish |
+| `POST` | `/api/scan/access` | Kirish darvozasi skanini tekshirish va yozish |
+| `POST` | `/api/scan/meal` | Ovqatlanish skanini tekshirish va yozish |
+| `GET` | `/api/sync/offline-package` | Mobil ilova uchun офлайн база пакетини yuklash |
+| `POST` | `/api/sync/upload-logs` | Mobil ilovadan офлайн loglarni serverga yuklash |
 
 ---
 
-## 6. Server Infrastructure
+## 6. Server Infratuzilmasi
 
-- **Server IP**: `140.245.108.208`
-- **OS**: Ubuntu 24.04 LTS (Oracle Cloud Instance)
-- **Container Stack**:
+- **Server IP:** `140.245.108.208`
+- **ОС:** Ubuntu 24.04 LTS (Oracle Cloud Instance)
+- **Docker Стек:**
   - `president-olimp-db`: PostgreSQL 15 Alpine
   - `president-olimp-redis`: Redis 7 Alpine
-  - `president-olimp-backend`: NestJS Node.js App (Port 3000)
+  - `president-olimp-backend`: NestJS Node.js Server (Port 3000)
   - `president-olimp-frontend`: Vite React App + Nginx Web Server (Port 80)
-
----
-
-## 7. QA & Load Testing Report (v1.0.0)
-
-**Date of Testing:** July 31, 2026
-
-### 7.1 Completeness & End-to-End Correctness
-> **Note:** We successfully set up the backend with PostgreSQL, seeded the necessary test data (Roles, Zones, Categories, Participants), and verified that the API endpoints are structurally present. However, functional validation revealed implementation issues.
-
-#### API Endpoint Availability Checklist
-- [x] `POST /api/auth/login` (Authentication)
-- [x] `POST /api/scan/access` (Zone Access Check) - **Present but buggy**
-- [x] `POST /api/scan/meal` (Meal Access Check) - **Present but buggy**
-- [x] `GET /api/sync/offline-package` (Offline Sync Export)
-- [x] `POST /api/sync/upload-logs` (Offline Log Import)
-
-### 7.2 Business Logic Verification
-
-#### Double Meal Prevention (TZ 9.3)
-- **Scenario:** Participant attempts to scan for 'LUNCH' twice in the same day using their QR Token.
-- **Result:** **FAILED**. The API rejected the requests with HTTP 400 Bad Request: `["participantId should not be empty", "participantId must be a string"]`. 
-- **Analysis:** The API implementation currently expects the raw `participantId` instead of the `qrTokenId`. This violates **FT-3** and **NFT-4**, which state that the QR code should only contain an encrypted token/ID and not raw participant data for security.
-- **Status:** ❌ Failed
-
-#### Zone Access Control (TZ 9.2)
-- **Scenario:** Participant scans at an allowed Zone vs a restricted Zone.
-- **Result:** **FAILED**. Similar to the meal scan, the `/api/scan/access` endpoint returns HTTP 400 Bad Request for the exact same reason (expecting raw `participantId`).
-- **Status:** ❌ Failed
-
-### 7.3 Performance & Load Testing Results
-> **Warning:** The TZ requires the system to handle 200+ concurrent scanners with a response time of `< 500ms`. The backend currently fails this requirement.
-
-#### `POST /api/scan/access`
-| Metric | Value |
-|--------|-------|
-| Target Concurrency | 200 connections |
-| Requests / Sec | **510 req/s** |
-| Latency P99 | **569 ms** ❌ |
-| Avg Latency | 387 ms |
-| Total Requests | 5,100 |
-| HTTP 2xx Responses| 0 (Due to the 400 Bad Request bug) |
-| **Pass/Fail** | ❌ **FAILED** |
-
-#### Summary of Performance
-Even while returning fast `400 Bad Request` validation errors (which bypass database processing), the 99th percentile (P99) latency still reached **569 ms**, exceeding the strict `< 500ms` requirement under 200 concurrent connections. When the APIs are fixed to actually perform DB queries, this latency will likely degrade further.
-
-#### Next Steps for Development Team
-1. **Fix API Payloads:** Update the `/api/scan/access` and `/api/scan/meal` endpoints to accept `qrToken` (as required by security guidelines) rather than `participantId`, and resolve the participant internally.
-2. **Optimize Performance:** The backend (NestJS/Prisma) must be optimized. Investigate database connection pooling, removing N+1 queries, and using Redis for caching active tokens to meet the strict `< 500ms` SLA under load.
