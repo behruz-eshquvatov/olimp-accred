@@ -200,7 +200,7 @@ export default function DashboardPage() {
   useEffect(() => {
     fetchDashboardStats();
 
-    const socketUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:3000';
+    const socketUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || window.location.origin;
     const socket = io(socketUrl);
 
     socket.on('scanUpdate', (payload: any) => {
