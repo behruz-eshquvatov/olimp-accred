@@ -5,7 +5,18 @@
 **Live Production URL:** [http://140.245.108.208](http://140.245.108.208)  
 **Backend API Base URL:** `http://140.245.108.208:3000/api`  
 **Interactive Swagger API Docs:** [http://140.245.108.208:3000/api/docs](http://140.245.108.208:3000/api/docs)  
+**Android Mobile App Build:** [Expo EAS Build #1bbdc93f](https://expo.dev/accounts/behruzbeck/projects/mobile/builds/1bbdc93f-54fe-4fe8-8c06-444a98e9214c)  
 **Document Version:** 1.0.0  
+
+---
+
+### 📱 Android Mobile Scanner App Installation
+
+Scan the QR code below using an Android phone camera or open the link to download and install the Mobile Scanner App APK:
+
+![Android Mobile App Installation QR Code](mobile/assets/eas-build-qr.png)
+
+🔗 **Direct APK Download Link:** [https://expo.dev/accounts/behruzbeck/projects/mobile/builds/1bbdc93f-54fe-4fe8-8c06-444a98e9214c](https://expo.dev/accounts/behruzbeck/projects/mobile/builds/1bbdc93f-54fe-4fe8-8c06-444a98e9214c)
 
 ---
 
@@ -191,3 +202,53 @@ Interactive Swagger Documentation: `http://140.245.108.208:3000/api/docs`
   - `president-olimp-redis`: Redis 7 Alpine
   - `president-olimp-backend`: NestJS Node.js App (Port 3000)
   - `president-olimp-frontend`: Vite React App + Nginx Web Server (Port 80)
+
+---
+
+## 7. QA & Load Testing Report (v1.0.0)
+
+**Date of Testing:** July 31, 2026
+
+### 7.1 Completeness & End-to-End Correctness
+> **Note:** We successfully set up the backend with PostgreSQL, seeded the necessary test data (Roles, Zones, Categories, Participants), and verified that the API endpoints are structurally present. However, functional validation revealed implementation issues.
+
+#### API Endpoint Availability Checklist
+- [x] `POST /api/auth/login` (Authentication)
+- [x] `POST /api/scan/access` (Zone Access Check) - **Present but buggy**
+- [x] `POST /api/scan/meal` (Meal Access Check) - **Present but buggy**
+- [x] `GET /api/sync/offline-package` (Offline Sync Export)
+- [x] `POST /api/sync/upload-logs` (Offline Log Import)
+
+### 7.2 Business Logic Verification
+
+#### Double Meal Prevention (TZ 9.3)
+- **Scenario:** Participant attempts to scan for 'LUNCH' twice in the same day using their QR Token.
+- **Result:** **FAILED**. The API rejected the requests with HTTP 400 Bad Request: `["participantId should not be empty", "participantId must be a string"]`. 
+- **Analysis:** The API implementation currently expects the raw `participantId` instead of the `qrTokenId`. This violates **FT-3** and **NFT-4**, which state that the QR code should only contain an encrypted token/ID and not raw participant data for security.
+- **Status:** ❌ Failed
+
+#### Zone Access Control (TZ 9.2)
+- **Scenario:** Participant scans at an allowed Zone vs a restricted Zone.
+- **Result:** **FAILED**. Similar to the meal scan, the `/api/scan/access` endpoint returns HTTP 400 Bad Request for the exact same reason (expecting raw `participantId`).
+- **Status:** ❌ Failed
+
+### 7.3 Performance & Load Testing Results
+> **Warning:** The TZ requires the system to handle 200+ concurrent scanners with a response time of `< 500ms`. The backend currently fails this requirement.
+
+#### `POST /api/scan/access`
+| Metric | Value |
+|--------|-------|
+| Target Concurrency | 200 connections |
+| Requests / Sec | **510 req/s** |
+| Latency P99 | **569 ms** ❌ |
+| Avg Latency | 387 ms |
+| Total Requests | 5,100 |
+| HTTP 2xx Responses| 0 (Due to the 400 Bad Request bug) |
+| **Pass/Fail** | ❌ **FAILED** |
+
+#### Summary of Performance
+Even while returning fast `400 Bad Request` validation errors (which bypass database processing), the 99th percentile (P99) latency still reached **569 ms**, exceeding the strict `< 500ms` requirement under 200 concurrent connections. When the APIs are fixed to actually perform DB queries, this latency will likely degrade further.
+
+#### Next Steps for Development Team
+1. **Fix API Payloads:** Update the `/api/scan/access` and `/api/scan/meal` endpoints to accept `qrToken` (as required by security guidelines) rather than `participantId`, and resolve the participant internally.
+2. **Optimize Performance:** The backend (NestJS/Prisma) must be optimized. Investigate database connection pooling, removing N+1 queries, and using Redis for caching active tokens to meet the strict `< 500ms` SLA under load.
