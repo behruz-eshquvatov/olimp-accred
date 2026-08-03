@@ -5,7 +5,7 @@ import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.enableCors({ origin: '*' }); // Restrict this to your frontend URL later
+  app.enableCors({ origin: ['https://badge-system-kbwal1epq-beharus-projects.vercel.app', 'https://badge-system.vercel.app'] });
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
 
