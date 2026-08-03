@@ -14,14 +14,14 @@ export class SyncController {
   constructor(private readonly syncService: SyncService) {}
 
   @Get('offline-package')
-  @Roles('SUPER_ADMIN', 'OPERATOR', 'ZONE_MANAGER', 'MEAL_STAFF')
+  @Roles('SUPER_ADMIN', 'OPERATOR', 'ZONE_MANAGER', 'DINING_STAFF', 'MEAL_STAFF', 'SCANNER_GUARD')
   @ApiOperation({ summary: 'Get a snapshot of DB for offline mobile use' })
   getOfflinePackage() {
     return this.syncService.getOfflinePackage();
   }
 
   @Post('upload-logs')
-  @Roles('SUPER_ADMIN', 'OPERATOR', 'ZONE_MANAGER', 'MEAL_STAFF')
+  @Roles('SUPER_ADMIN', 'OPERATOR', 'ZONE_MANAGER', 'DINING_STAFF', 'MEAL_STAFF', 'SCANNER_GUARD')
   @ApiOperation({ summary: 'Bulk upload offline access and meal logs from mobile devices' })
   uploadLogs(@Body() uploadLogsDto: UploadLogsDto) {
     return this.syncService.uploadLogs(uploadLogsDto);

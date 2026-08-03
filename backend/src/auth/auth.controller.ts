@@ -65,6 +65,6 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Update user online status (ping)' })
   async ping(@Req() req: any, @Body() data: { currentZoneId?: string; clientType?: string }) {
-    return this.authService.updatePresence(req.user.id, data);
+    return this.authService.updatePresence(req.user.userId || req.user.id, data);
   }
 }

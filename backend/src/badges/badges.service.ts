@@ -43,8 +43,7 @@ export class BadgesService {
       throw new NotFoundException('Participant not found');
     }
 
-    const { qrToken } = await this.generateToken(participantId);
-    const qrImageBuffer = await QRCode.toBuffer(qrToken, { width: 180, margin: 1 });
+    const qrImageBuffer = await QRCode.toBuffer(participant.qrTokenId, { width: 180, margin: 1 });
 
     const doc = new PDFDocument({
       size: [250, 400], // Badge size roughly 88mm x 140mm

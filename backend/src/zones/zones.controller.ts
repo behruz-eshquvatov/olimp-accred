@@ -22,7 +22,7 @@ export class ZonesController {
   }
 
   @Get()
-  @Roles('SUPER_ADMIN', 'ZONE_MANAGER', 'OPERATOR')
+  @Roles('SUPER_ADMIN', 'ZONE_MANAGER', 'OPERATOR', 'MEAL_STAFF', 'DINING_STAFF', 'SCANNER_GUARD')
   @ApiOperation({ summary: 'Get all zones' })
   findAll() {
     return this.zonesService.findAll();

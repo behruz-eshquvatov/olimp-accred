@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional, IsBoolean, IsDateString, ValidateNested, IsArray, IsEnum } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, IsBoolean, IsDateString, ValidateNested, IsArray, IsEnum, IsNumber } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 
@@ -6,12 +6,12 @@ export class OfflineAccessLogDto {
   @ApiProperty({ description: 'Participant ID (UUID)' })
   @IsString()
   @IsNotEmpty()
-  participantId!: string;
+  participant_id!: string;
 
   @ApiProperty({ description: 'Zone ID (UUID)' })
   @IsString()
   @IsNotEmpty()
-  zoneId!: string;
+  zone_id!: string;
 
   @ApiProperty({ required: false })
   @IsString()
@@ -23,74 +23,76 @@ export class OfflineAccessLogDto {
   @IsOptional()
   scannedById?: string;
 
-  @ApiProperty({ description: 'Direction', enum: ['IN', 'OUT'] })
-  @IsEnum(['IN', 'OUT'])
-  @IsNotEmpty()
-  type!: 'IN' | 'OUT';
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  type?: string;
 
   @ApiProperty()
   @IsBoolean()
   @IsNotEmpty()
-  granted!: boolean;
+  result!: boolean;
 
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
   reason?: string;
 
-  @ApiProperty({ description: 'Time of scan', type: String, format: 'date-time' })
-  @IsDateString()
+  @ApiProperty({ description: 'Time of scan (timestamp)' })
+  @IsNumber()
   @IsNotEmpty()
-  timestamp!: string;
+  timestamp!: number;
 }
 
 export class OfflineMealLogDto {
   @ApiProperty({ description: 'Participant ID (UUID)' })
   @IsString()
   @IsNotEmpty()
-  participantId!: string;
+  participant_id!: string;
 
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
   deviceId?: string;
 
-  @ApiProperty({ description: 'Meal Type', enum: ['BREAKFAST', 'LUNCH', 'DINNER'] })
-  @IsEnum(['BREAKFAST', 'LUNCH', 'DINNER'])
+  @ApiProperty({ description: 'Meal Type' })
+  @IsString()
   @IsNotEmpty()
-  mealType!: 'BREAKFAST' | 'LUNCH' | 'DINNER';
+  meal_type!: string;
 
-  @ApiProperty({ description: 'Date of meal', type: String, format: 'date' })
-  @IsDateString()
-  @IsNotEmpty()
-  date!: string;
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsOptional()
+  date?: string;
 
   @ApiProperty()
   @IsBoolean()
   @IsNotEmpty()
-  granted!: boolean;
+  result!: boolean;
 
   @ApiProperty({ required: false })
   @IsString()
   @IsOptional()
   reason?: string;
 
-  @ApiProperty({ description: 'Time of scan', type: String, format: 'date-time' })
-  @IsDateString()
+  @ApiProperty({ description: 'Time of scan (timestamp)' })
+  @IsNumber()
   @IsNotEmpty()
-  timestamp!: string;
+  timestamp!: number;
 }
 
 export class UploadLogsDto {
-  @ApiProperty({ type: [OfflineAccessLogDto] })
+  @ApiProperty({ type: [OfflineAccessLogDto], required: false })
+  @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => OfflineAccessLogDto)
-  accessLogs!: OfflineAccessLogDto[];
+  access_logs?: OfflineAccessLogDto[];
 
-  @ApiProperty({ type: [OfflineMealLogDto] })
+  @ApiProperty({ type: [OfflineMealLogDto], required: false })
+  @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => OfflineMealLogDto)
-  mealLogs!: OfflineMealLogDto[];
+  meal_logs?: OfflineMealLogDto[];
 }

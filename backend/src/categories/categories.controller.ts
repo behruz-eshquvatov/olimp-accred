@@ -21,7 +21,7 @@ export class CategoriesController {
   }
 
   @Get()
-  @Roles('SUPER_ADMIN', 'OPERATOR', 'ZONE_MANAGER', 'MEAL_STAFF')
+  @Roles('SUPER_ADMIN', 'OPERATOR', 'ZONE_MANAGER', 'MEAL_STAFF', 'DINING_STAFF', 'SCANNER_GUARD')
   @ApiOperation({ summary: 'Get all categories' })
   findAll() {
     return this.categoriesService.findAll();

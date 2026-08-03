@@ -22,6 +22,13 @@ export class ParticipantsController {
     return this.participantsService.create(createParticipantDto);
   }
 
+  @Post('debug-qr')
+  @Roles('SUPER_ADMIN', 'OPERATOR', 'ZONE_MANAGER', 'DINING_STAFF', 'MEAL_STAFF', 'SCANNER_GUARD')
+  @ApiOperation({ summary: 'Debug scanned QR code payload' })
+  debugQr(@Body() body: { payload: string }) {
+    return this.participantsService.debugQr(body.payload);
+  }
+
   @Get()
   @ApiOperation({ summary: 'Get all participants (with pagination and filtering)' })
   findAll(
