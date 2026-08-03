@@ -8,51 +8,35 @@ import AccessLog from '../database/models/AccessLog';
 import MealLog from '../database/models/MealLog';
 import MealSchedule from '../database/models/MealSchedule';
 
-const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'http://140.245.108.208/api';
+const apiUrl = process.env.EXPO_PUBLIC_API_URL || 'https://badge-system-backend.onrender.com/api';
 
 export const SyncService = {
   downloadOfflinePackage: async (token: string) => {
     let data: any = null;
 
     try {
+      console.log('Starting sync. API URL:', apiUrl);
+      console.log('Token length:', token ? token.length : 'MISSING');
+      
       const response = await fetch(`${apiUrl}/sync/offline-package`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      
       if (response.ok) {
         data = await response.json();
+        console.log('✅ Sync successful! Downloaded package:', Object.keys(data));
+      } else {
+        console.error('❌ Sync failed with status:', response.status);
+        const errText = await response.text();
+        console.error('❌ Error response body:', errText);
       }
     } catch (error) {
-      console.warn('Backend unavailable, using offline demo package fallback.');
+      console.error('❌ Backend unavailable, using offline demo package fallback. Exception:', error);
     }
 
-    // Fallback offline demo seed package if backend API is not available yet
     if (!data) {
-      const todayStr = new Date().toISOString().split('T')[0];
-      data = {
-        zones: [
-          { id: 'zone-gate-1', name: 'Main Gate Entry 01', code: 'GATE-01', zone_type: 'access' },
-          { id: 'zone-rest-1', name: 'Main Dining Hall', code: 'REST', zone_type: 'meal' },
-          { id: 'zone-vip-1', name: 'VIP Lounge', code: 'VIP-01', zone_type: 'access' },
-          { id: 'zone-mpc-1', name: 'Main Press Center', code: 'MPC', zone_type: 'access' },
-          { id: 'zone-arena-1', name: 'Competition Arena A', code: 'ARENA-A', zone_type: 'access' },
-        ],
-        categories: [
-          { id: 'cat-vip', name: 'VIP Guest', color: '#8B5CF6', allowed_zone_ids: ['zone-vip-1', 'zone-gate-1', 'zone-rest-1'], has_meal_access: true },
-          { id: 'cat-athlete', name: 'Athlete', color: '#10B981', allowed_zone_ids: ['zone-arena-1', 'zone-rest-1', 'zone-gate-1'], has_meal_access: true },
-          { id: 'cat-press', name: 'Journalist / Press', color: '#F59E0B', allowed_zone_ids: ['zone-mpc-1', 'zone-gate-1'], has_meal_access: false },
-        ],
-        participants: [
-          { id: 'p-1', full_name: 'Ali Valiyev', category_id: 'cat-vip', status: 'active', qr_code: 'TEST-QR-123' },
-          { id: 'p-2', full_name: 'Bekzod Toshmatov', category_id: 'cat-athlete', status: 'active', qr_code: 'SPORT-777' },
-          { id: 'p-3', full_name: 'Jahongir Olimov', category_id: 'cat-press', status: 'blocked', qr_code: 'BLOCKED-999' },
-        ],
-        meal_schedules: [
-          { id: 'sch-breakfast', date: todayStr, meal_type: 'breakfast', start_time: 360, end_time: 660 },
-          { id: 'sch-lunch', date: todayStr, meal_type: 'lunch', start_time: 720, end_time: 960 },
-          { id: 'sch-dinner', date: todayStr, meal_type: 'dinner', start_time: 1080, end_time: 1320 },
-          { id: 'sch-all-day', date: todayStr, meal_type: '24h_canteen', start_time: 0, end_time: 1439 }
-        ]
-      };
+      console.warn('No data received from backend. Keeping existing offline data.');
+      return false;
     }
 
     await database.write(async () => {
@@ -62,20 +46,19 @@ export const SyncService = {
       const mealSchedulesCollection = database.collections.get<MealSchedule>('meal_schedules');
 
       // 1. Sync Zones
-      if (data.zones && data.zones.length > 0) {
+      if (data.zones) {
         const existingZones = await zonesCollection.query().fetch();
-        // Purge any stale fallback placeholder records
+        const incomingZoneIds = new Set(data.zones.map((z: any) => z.id));
+
+        // Delete local zones not present in the incoming payload (including stale mock data)
         for (const ez of existingZones) {
-          if (!ez.name || ez.name === 'Work Zone' || ez.name === 'Unknown' || ez.code === 'ZONE' || ez.code === 'N/A') {
+          if (!incomingZoneIds.has(ez.id)) {
             try {
               await ez.markAsDeleted();
               await ez.destroyPermanently();
             } catch (e) {}
           }
         }
-
-        const freshExisting = await zonesCollection.query().fetch();
-        const existingZoneIds = new Set(freshExisting.map(z => z.id));
 
         for (const z of data.zones) {
           const zoneName = z.name || z.title;
@@ -84,14 +67,15 @@ export const SyncService = {
 
           if (!zoneName) continue;
 
-          if (existingZoneIds.has(z.id)) {
+          try {
             const record = await zonesCollection.find(z.id);
             await record.update(record => {
               record.name = zoneName;
               record.code = zoneCode || 'ZONE';
               record.zoneType = zoneType;
             });
-          } else {
+          } catch (error) {
+            // Record not found, create it
             await zonesCollection.create(record => {
               record._raw.id = z.id;
               record.name = zoneName;
@@ -105,9 +89,19 @@ export const SyncService = {
       // 2. Sync Categories
       if (data.categories) {
         const existingCategories = await categoriesCollection.query().fetch();
-        const existingCategoryIds = new Set(existingCategories.map(c => c.id));
+        const incomingCategoryIds = new Set(data.categories.map((c: any) => c.id));
+        
+        for (const ec of existingCategories) {
+          if (!incomingCategoryIds.has(ec.id)) {
+            try {
+              await ec.markAsDeleted();
+              await ec.destroyPermanently();
+            } catch (e) {}
+          }
+        }
+
         for (const c of data.categories) {
-          if (existingCategoryIds.has(c.id)) {
+          try {
             const record = await categoriesCollection.find(c.id);
             await record.update(record => {
               record.name = c.name;
@@ -116,7 +110,7 @@ export const SyncService = {
               record.hasMealAccess = !!c.has_meal_access;
               record.allowedZoneIds = JSON.stringify(c.allowed_zone_ids || []);
             });
-          } else {
+          } catch (error) {
             await categoriesCollection.create(record => {
               record._raw.id = c.id;
               record.name = c.name;
@@ -132,9 +126,19 @@ export const SyncService = {
       // 3. Sync Participants
       if (data.participants) {
         const existingParticipants = await participantsCollection.query().fetch();
-        const existingParticipantIds = new Set(existingParticipants.map(p => p.id));
+        const incomingParticipantIds = new Set(data.participants.map((p: any) => p.id));
+
+        for (const ep of existingParticipants) {
+          if (!incomingParticipantIds.has(ep.id)) {
+            try {
+              await ep.markAsDeleted();
+              await ep.destroyPermanently();
+            } catch (e) {}
+          }
+        }
+
         for (const p of data.participants) {
-          if (existingParticipantIds.has(p.id)) {
+          try {
             const record = await participantsCollection.find(p.id);
             await record.update(record => {
               record.fullName = p.full_name;
@@ -149,7 +153,7 @@ export const SyncService = {
               record.sportType = p.sport_type || '';
               record.region = p.region || '';
             });
-          } else {
+          } catch (error) {
             await participantsCollection.create(record => {
               record._raw.id = p.id;
               record.fullName = p.full_name;
@@ -171,9 +175,19 @@ export const SyncService = {
       // 4. Sync Meal Schedules
       if (data.meal_schedules) {
         const existingSchedules = await mealSchedulesCollection.query().fetch();
-        const existingScheduleIds = new Set(existingSchedules.map(ms => ms.id));
+        const incomingScheduleIds = new Set(data.meal_schedules.map((ms: any) => ms.id));
+
+        for (const em of existingSchedules) {
+          if (!incomingScheduleIds.has(em.id)) {
+            try {
+              await em.markAsDeleted();
+              await em.destroyPermanently();
+            } catch (e) {}
+          }
+        }
+
         for (const ms of data.meal_schedules) {
-          if (existingScheduleIds.has(ms.id)) {
+          try {
             const record = await mealSchedulesCollection.find(ms.id);
             await record.update(record => {
               record.date = ms.date;
@@ -181,7 +195,7 @@ export const SyncService = {
               record.startTime = ms.start_time;
               record.endTime = ms.end_time;
             });
-          } else {
+          } catch (error) {
             await mealSchedulesCollection.create(record => {
               record._raw.id = ms.id;
               record.date = ms.date;
