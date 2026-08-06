@@ -2,11 +2,13 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { ConfigService } from '@nestjs/config';
+import { Pool } from 'pg';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit {
   constructor(private configService: ConfigService) {
-    const adapter = new PrismaPg({ connectionString: configService.get<string>('DATABASE_URL') });
+    const pool = new Pool({ connectionString: configService.get<string>('DATABASE_URL') });
+    const adapter = new PrismaPg(pool);
     super({ adapter });
   }
 

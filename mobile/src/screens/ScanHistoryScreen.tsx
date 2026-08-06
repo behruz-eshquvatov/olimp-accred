@@ -174,7 +174,9 @@ export const ScanHistoryScreen = () => {
   });
 
   const loadHistory = async () => {
-    setIsLoading(true);
+    if (logs.length === 0) {
+      setIsLoading(true);
+    }
     try {
       const accessCol = database.collections.get<AccessLog>('access_logs');
       const mealCol = database.collections.get<MealLog>('meal_logs');
@@ -207,8 +209,8 @@ export const ScanHistoryScreen = () => {
           result: log.result,
           reason: log.reason,
           isSynced: log.isSynced,
-          participantName: p ? p.fullName : 'Noma\'lum ishtirokchi',
-          categoryName: c ? c.name : 'MEHMON',
+          participantName: p ? p.fullName : 'Unknown Participant',
+          categoryName: c ? c.name : 'GUEST',
           zoneName: z ? z.name : 'Gate Entry 01',
           type: 'access',
         });
@@ -224,10 +226,17 @@ export const ScanHistoryScreen = () => {
           result: log.result,
           reason: log.reason,
           isSynced: log.isSynced,
+<<<<<<< HEAD
           participantName: p ? p.fullName : 'Noma\'lum ishtirokchi',
           categoryName: c ? c.name : 'MEHMON',
           zoneName: log.mealType === 'lunch' ? 'Tushlik (Lunch)' : 'Oshxona (Meal)',
           type: 'meal',
+=======
+          participantName: p ? p.fullName : 'Unknown Participant',
+          categoryName: c ? c.name : 'GUEST',
+          zoneName: log.mealType === 'lunch' ? 'Lunch' : 'Dining Hall (Meal)',
+          type: 'meal'
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
         });
       }
 
@@ -249,6 +258,40 @@ export const ScanHistoryScreen = () => {
     return `${hours}:${minutes} ${ampm}`;
   };
 
+<<<<<<< HEAD
+=======
+  const renderItem = ({ item }: { item: HistoryItem }) => {
+    const isWarning = !item.result && (item.reason || '').toLowerCase().includes('already received');
+    const statusColor = item.result ? '#10B981' : isWarning ? '#F59E0B' : '#EF4444';
+    const statusText = item.result ? 'Granted' : isWarning ? 'Warning' : 'Denied';
+
+    return (
+      <View style={styles.rowCard}>
+        <View style={styles.rowLeft}>
+          <View style={styles.infoBox}>
+            <Text style={styles.participantName}>{item.participantName}</Text>
+            <View style={styles.roleRow}>
+              <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+              <Text style={[styles.statusText, { color: statusColor }]}>{statusText}</Text>
+              <Text style={styles.roleText}>• {item.categoryName}</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.rowRight}>
+          <View style={styles.timeRow}>
+            <Text style={styles.timeText}>{formatTime(item.timestamp)}</Text>
+            <View style={styles.syncIconBox}>
+              <Cloud size={14} color={item.isSynced ? '#10B981' : '#F59E0B'} />
+            </View>
+          </View>
+          <Text style={styles.zoneText}>{item.zoneName}</Text>
+        </View>
+      </View>
+    );
+  };
+
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
       <Appbar.Header mode="center-aligned" elevated>
@@ -274,6 +317,7 @@ export const ScanHistoryScreen = () => {
           </View>
         ) : logs.length === 0 ? (
           <View style={styles.emptyBox}>
+<<<<<<< HEAD
             <ShieldAlert size={48} color={theme.colors.onSurfaceVariant} style={{ marginBottom: 12 }} />
             <Text variant="titleMedium" style={{ fontWeight: '800' }}>
               Hozircha tarix mavjud emas
@@ -281,6 +325,10 @@ export const ScanHistoryScreen = () => {
             <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center', marginTop: 6 }}>
               Skaner qilingan barcha ma'lumotlar avtomatik tarzda shu yerda saqlanadi
             </Text>
+=======
+            <Text style={styles.emptyTitle}>No scan history yet</Text>
+            <Text style={styles.emptySubtitle}>All scanned records will appear here</Text>
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
           </View>
         ) : (
           <FlatList
@@ -304,6 +352,33 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
+<<<<<<< HEAD
+=======
+    backgroundColor: '#F8FAFC',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    backgroundColor: '#FFFFFF',
+  },
+  backBtn: {
+    padding: 8,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  refreshBtn: {
+    padding: 8,
+    borderRadius: 12,
+    backgroundColor: '#EFF6FF',
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
   loadingBox: {
     flex: 1,
@@ -316,6 +391,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 40,
   },
+<<<<<<< HEAD
+=======
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    color: '#94A3B8',
+    textAlign: 'center',
+    marginTop: 6,
+  },
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   listContent: {
     paddingHorizontal: 20,
     paddingTop: 16,
@@ -329,6 +418,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+<<<<<<< HEAD
+=======
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    marginBottom: 12,
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
   rowLeft: {
     flexDirection: 'row',
@@ -346,11 +443,39 @@ const styles = StyleSheet.create({
   infoBox: {
     flex: 1,
   },
+<<<<<<< HEAD
   roleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 4,
     gap: 6,
+=======
+  participantName: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  roleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 3,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 6,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  roleText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#64748B',
+    marginLeft: 4,
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
   rowRight: {
     alignItems: 'flex-end',
@@ -358,6 +483,24 @@ const styles = StyleSheet.create({
   timeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+<<<<<<< HEAD
     gap: 4,
+=======
+    gap: 6,
+  },
+  timeText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  syncIconBox: {
+    padding: 2,
+  },
+  zoneText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#94A3B8',
+    marginTop: 2,
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
 });

@@ -43,8 +43,7 @@ export class BadgesService {
       throw new NotFoundException('Participant not found');
     }
 
-    const { qrToken } = await this.generateToken(participantId);
-    const qrImageBuffer = await QRCode.toBuffer(qrToken, { width: 150, margin: 1 });
+    const qrImageBuffer = await QRCode.toBuffer(participant.qrTokenId, { width: 180, margin: 1 });
 
     const doc = new PDFDocument({
       size: [250, 400], // Badge size roughly 88mm x 140mm
@@ -53,33 +52,45 @@ export class BadgesService {
 
     doc.pipe(res);
 
-    // Header banner with category color
-    doc.rect(0, 0, 250, 80)
-       .fill(participant.category.color || '#3B82F6');
+    // Dark Header Banner
+    doc.rect(0, 0, 250, 50)
+       .fill('#0F172A');
 
-    // Category Name
-    doc.fillColor('#FFFFFF')
-       .fontSize(16)
+    doc.fillColor('#60A5FA')
+       .fontSize(12)
        .font('Helvetica-Bold')
-       .text(participant.category.name.toUpperCase(), 0, 30, { align: 'center' });
+       .text('PRESIDENT OLIMP 2026', 0, 14, { align: 'center' });
+    doc.fillColor('#CBD5E1')
+       .fontSize(9)
+       .font('Helvetica')
+       .text('Accreditation System', 0, 30, { align: 'center' });
 
-    // Participant Name
-    doc.fillColor('#000000')
+    // Category Styled like a Badge On Top
+    const categoryName = (participant.category?.name || 'PARTICIPANT').toUpperCase();
+    doc.rect(45, 60, 160, 24)
+       .fill('#E0F2FE');
+    doc.fillColor('#0369A1')
+       .fontSize(10)
+       .font('Helvetica-Bold')
+       .text(categoryName, 45, 67, { align: 'center', width: 160 });
+
+    // Prominent Centered QR Code
+    doc.image(qrImageBuffer, 35, 95, { width: 180 });
+
+    // Participant Details Under QR Code
+    doc.fillColor('#0F172A')
        .fontSize(14)
-       .text(participant.fullName, 0, 100, { align: 'center' });
+       .font('Helvetica-Bold')
+       .text(participant.fullName, 10, 285, { align: 'center', width: 230 });
 
-    // Role / Sport Type
     doc.fontSize(10)
-       .fillColor('#666666')
-       .text(participant.sportType || 'Staff', 0, 120, { align: 'center' });
+       .font('Helvetica')
+       .fillColor('#475569')
+       .text(`${participant.region || 'Uzbekistan Team'} ${participant.sportType ? '• ' + participant.sportType : ''}`, 10, 305, { align: 'center', width: 230 });
 
-    // QR Code
-    doc.image(qrImageBuffer, 50, 150, { width: 150 });
-
-    // ID text
-    doc.fontSize(8)
-       .fillColor('#999999')
-       .text(`ID: ${participant.id}`, 0, 310, { align: 'center' });
+    // Clean Footer without ID or redundant text
+    doc.rect(0, 355, 250, 45)
+       .fill('#F8FAFC');
 
     doc.end();
   }

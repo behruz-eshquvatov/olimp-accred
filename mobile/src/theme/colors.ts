@@ -38,24 +38,21 @@ export const Colors = {
   // MD3 Expressive Status Tonal Containers
   status: {
     granted: {
-      container: '#C8E6C9',       // MD3 Emerald Tonal Container
-      bg: '#C8E6C9',              // Backward-compatibility alias
-      onContainer: '#062E12',
-      accent: '#2E7D32',
+      bg: '#10B981',          // Emerald Green
+      text: '#FFFFFF',
+      icon: '#FFFFFF',
       label: 'KIRISH RUXSAT ETILDI ✅',
     },
     denied: {
-      container: '#FFDAD6',       // MD3 Error Tonal Container
-      bg: '#FFDAD6',              // Backward-compatibility alias
-      onContainer: '#410002',
-      accent: '#BA1A1A',
+      bg: '#EF4444',          // Vivid Crimson Red
+      text: '#FFFFFF',
+      icon: '#FFFFFF',
       label: 'KIRISH RAD ETILDI ❌',
     },
     warning: {
-      container: '#FFDCC2',       // MD3 Amber Tonal Container
-      bg: '#FFDCC2',              // Backward-compatibility alias
-      onContainer: '#341100',
-      accent: '#B04B00',
+      bg: '#F59E0B',          // Bright Amber Orange
+      text: '#FFFFFF',
+      icon: '#FFFFFF',
       label: 'ALLAQACHON OLGAN ⚠️',
     },
     offline: {
@@ -69,11 +66,11 @@ export const Colors = {
 
   // Expressive Category Badges (MD3 Tonal Chips)
   categories: {
-    VIP: { color: '#8A3C00', text: 'VIP MEHMON', badgeBg: '#FFDCC2' },
-    ATHLETE: { color: '#004397', text: 'SPORTCHI', badgeBg: '#D8E2FF' },
-    COACH: { color: '#005047', text: 'MURABBIY / HAKAM', badgeBg: '#95F2E4' },
-    MEDIA: { color: '#551C98', text: 'JURNALIST / PRESS', badgeBg: '#EBDCFF' },
-    VOLUNTEER: { color: '#00522B', text: 'VOLONTYOR', badgeBg: '#8DF7B8' },
+    VIP: { color: '#D97706', text: 'VIP MEHMON', badgeBg: '#FEF3C7' },
+    ATHLETE: { color: '#2563EB', text: 'SPORTCHI', badgeBg: '#DBEAFE' },
+    COACH: { color: '#0D9488', text: 'MURABBIY / HAKAM', badgeBg: '#CCFBF1' },
+    MEDIA: { color: '#7C3AED', text: 'JURNALIST / PRESS', badgeBg: '#EDE9FE' },
+    VOLUNTEER: { color: '#059669', text: 'VOLONTYOR', badgeBg: '#D1FAE5' },
     STAFF: { color: '#334155', text: 'TASHKILOTCHI', badgeBg: '#E2E8F0' },
   },
 } as const;

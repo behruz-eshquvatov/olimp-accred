@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Search, Tag, Utensils, ShieldCheck, Loader2 } from 'lucide-react';
+import { Plus, Search, Tag, Utensils, ShieldCheck, Loader2, Edit, Trash2 } from 'lucide-react';
 import api from '../../api/api';
 
 import { Button } from '../../components/ui/button';
@@ -23,45 +23,12 @@ export interface Category {
  zones?: any[];
 }
 
-const initialCategories: Category[] = [
- {
- id: '1',
- name: 'Sportchi (Athlete)',
- code: 'ATHLETE',
- color: '#3B82F6', // Blue
- mealAccess: true,
- allowedZones: ['MPC', 'ARENA-A', 'REST'],
- },
- {
- id: '2',
- name: 'Murabbiy (Coach)',
- code: 'COACH',
- color: '#10B981', // Green
- mealAccess: true,
- allowedZones: ['MPC', 'ARENA-A', 'REST', 'VIP'],
- },
- {
- id: '3',
- name: 'VIP Guest',
- code: 'VIP',
- color: '#F59E0B', // Amber
- mealAccess: true,
- allowedZones: ['VIP', 'MPC', 'REST'],
- },
- {
- id: '4',
- name: 'Jurnalist (Media)',
- code: 'MEDIA',
- color: '#8B5CF6', // Purple
- mealAccess: false,
- allowedZones: ['MPC'],
- },
+const COLORS = [
+  '#3B82F6', '#8B5CF6', '#10B981', '#F59E0B', '#EC4899', '#EF4444', '#06B6D4', '#14B8A6', '#6366F1'
 ];
 
-// availableZoneOptions is replaced by dynamic fetch
-
 export default function CategoriesPage() {
- const [categories, setCategories] = useState<Category[]>(initialCategories);
+ const [categories, setCategories] = useState<Category[]>([]);
  const [loading, setLoading] = useState(false);
  const [searchQuery, setSearchQuery] = useState('');
  const [isModalOpen, setIsModalOpen] = useState(false);
@@ -69,9 +36,9 @@ export default function CategoriesPage() {
  const [error, setError] = useState('');
 
  // Form State
+ const [id, setId] = useState('');
  const [name, setName] = useState('');
  const [code, setCode] = useState('');
- const [color, setColor] = useState('#3B82F6');
  const [mealAccess, setMealAccess] = useState(true);
  const [selectedZones, setSelectedZones] = useState<string[]>([]);
  const [availableZones, setAvailableZones] = useState<any[]>([]);
@@ -100,7 +67,8 @@ export default function CategoriesPage() {
  setCategories(response.data.data);
  }
  } catch (err) {
- console.log('Using default mock categories list');
+ console.error('Failed to fetch categories from database:', err);
+ setCategories([]);
  } finally {
  setLoading(false);
  }
@@ -114,7 +82,21 @@ export default function CategoriesPage() {
  );
  };
 
- const handleCreateCategory = async (e: React.FormEvent) => {
+ const handleOpenModal = (cat?: Category) => {
+   if (cat) {
+     setId(cat.id);
+     setName(cat.name);
+     setCode(cat.code);
+     setMealAccess(cat.mealAccess);
+     const zIds = (cat.allowedZones || cat.zones || []).map((z: any) => z.id || z);
+     setSelectedZones(zIds);
+   } else {
+     resetForm();
+   }
+   setIsModalOpen(true);
+ };
+
+ const handleSaveCategory = async (e: React.FormEvent) => {
  e.preventDefault();
  setError('');
 
@@ -124,52 +106,46 @@ export default function CategoriesPage() {
  }
 
  setSubmitting(true);
+ const randomColor = COLORS[Math.floor(Math.random() * COLORS.length)];
  const newCategoryData = {
  name,
  code: code.toUpperCase(),
- color,
  mealAccess,
  allowedZones: selectedZones,
  };
 
  try {
- const response = await api.post('/categories', newCategoryData);
- const created = response.data?.category || response.data?.data || response.data;
- setCategories((prev) => [
- {
- id: created.id || String(Date.now()),
- name: created.name || name,
- code: created.code || code.toUpperCase(),
- color: created.color || color,
- mealAccess: created.mealAccess ?? mealAccess,
- allowedZones: created.allowedZones || selectedZones,
- },
- ...prev,
- ]);
+   if (id) {
+     await api.put(`/categories/${id}`, newCategoryData);
+   } else {
+     await api.post('/categories', { ...newCategoryData, color: randomColor });
+   }
+   fetchCategories();
  } catch (err: any) {
- // Fallback for UI testing
- setCategories((prev) => [
- {
- id: String(Date.now()),
- name,
- code: code.toUpperCase(),
- color,
- mealAccess,
- allowedZones: selectedZones,
- },
- ...prev,
- ]);
+   setError(err.response?.data?.message || 'Failed to save category');
  } finally {
- setSubmitting(false);
- setIsModalOpen(false);
- resetForm();
+   if (!error) {
+     setSubmitting(false);
+     setIsModalOpen(false);
+     resetForm();
+   }
  }
  };
 
+ const handleDeleteCategory = async (id: string) => {
+   if (!confirm('Are you sure you want to delete this category?')) return;
+   try {
+     await api.delete(`/categories/${id}`);
+     fetchCategories();
+   } catch (err: any) {
+     alert(err.response?.data?.message || 'Failed to delete category');
+   }
+ };
+
  const resetForm = () => {
+ setId('');
  setName('');
  setCode('');
- setColor('#3B82F6');
  setMealAccess(true);
  setSelectedZones([]);
  setError('');
@@ -195,7 +171,7 @@ export default function CategoriesPage() {
  </p>
  </div>
  <Button
- onClick={() => setIsModalOpen(true)}
+ onClick={() => handleOpenModal()}
  className="bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm flex items-center gap-2"
  >
  <Plus className="w-4 h-4" />
@@ -225,15 +201,23 @@ export default function CategoriesPage() {
  <div className="flex justify-center py-12">
  <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
  </div>
+ ) : filteredCategories.length === 0 ? (
+ <div className="text-center py-12 text-slate-500 bg-white/50 rounded-xl border border-slate-200">
+ <p className="font-semibold">No badge categories found in database</p>
+ <p className="text-xs text-slate-400 mt-1">Create a category using the button above.</p>
+ </div>
  ) : (
  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
  {filteredCategories.map((cat) => (
- <Card key={cat.id} className="hover:shadow-md transition-shadow border-slate-200 ">
- <CardHeader className="pb-3">
+ <Card key={cat.id} className="hover:shadow-md transition-shadow border-slate-200 relative group overflow-hidden">
+ <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 flex gap-1 transition-opacity z-10">
+   <button onClick={() => handleOpenModal(cat)} className="p-1.5 text-blue-600 hover:bg-blue-50 bg-white rounded-md border border-slate-200 shadow-sm"><Edit className="w-3.5 h-3.5" /></button>
+   <button onClick={() => handleDeleteCategory(cat.id)} className="p-1.5 text-red-600 hover:bg-red-50 bg-white rounded-md border border-slate-200 shadow-sm"><Trash2 className="w-3.5 h-3.5" /></button>
+ </div>
+ <CardHeader className="pb-3 pt-4">
  <div className="flex items-center justify-between">
  <span
- className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold text-white shadow-sm"
- style={{ backgroundColor: cat.color }}
+ className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200"
  >
  {cat.code}
  </span>
@@ -265,7 +249,7 @@ export default function CategoriesPage() {
  key={z.id || z}
  className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[11px] font-medium"
  >
- {z.code || z}
+ {z.code || z.name || z}
  </span>
  ))}
  </div>
@@ -276,12 +260,12 @@ export default function CategoriesPage() {
  </div>
  )}
 
- {/* Add Category Modal */}
+ {/* Add/Edit Category Modal */}
  {isModalOpen && (
  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
  <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
- <h3 className="text-lg font-bold text-slate-900 ">Create Category</h3>
+ <h3 className="text-lg font-bold text-slate-900 ">{id ? 'Edit Category' : 'Create Category'}</h3>
  <button
  onClick={() => setIsModalOpen(false)}
  className="text-slate-400 hover:text-slate-600 :text-slate-200"
@@ -296,12 +280,12 @@ export default function CategoriesPage() {
  </div>
  )}
 
- <form onSubmit={handleCreateCategory} className="space-y-4">
+ <form onSubmit={handleSaveCategory} className="space-y-4">
  <div className="space-y-1">
  <Label htmlFor="catName">Category Name *</Label>
  <Input
  id="catName"
- placeholder="e.g. Sportchi / Athlete"
+ placeholder="e.g. Athlete / VIP"
  value={name}
  onChange={(e) => setName(e.target.value)}
  disabled={submitting}
@@ -317,25 +301,6 @@ export default function CategoriesPage() {
  onChange={(e) => setCode(e.target.value)}
  disabled={submitting}
  />
- </div>
-
- <div className="space-y-1">
- <Label htmlFor="catColor">Badge Theme Color</Label>
- <div className="flex items-center gap-3">
- <input
- type="color"
- id="catColor"
- value={color}
- onChange={(e) => setColor(e.target.value)}
- className="h-9 w-14 rounded border border-slate-300 cursor-pointer"
- />
- <Input
- type="text"
- value={color}
- onChange={(e) => setColor(e.target.value)}
- className="font-mono text-sm"
- />
- </div>
  </div>
 
  <div className="flex items-center gap-3 pt-1">

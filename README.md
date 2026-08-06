@@ -1,4 +1,4 @@
-# 🏅 QR Badge Accreditation System ("PREZIDENT OLIMPIADASI" 2026)
+# 🏅 QR Badge Accreditation System ("PRESIDENTIAL OLYMPIAD" 2026)
 
 This monorepo contains the enterprise-grade code for the **QR Badge Accreditation System ("OlimpAccred")**. It is designed with offline-first architecture, high-speed QR scanning, role-based security, and real-time meal slot enforcement.
 
@@ -23,7 +23,7 @@ For rapid testing and development, default credentials and fallback mechanisms a
 ### 2. Mobile Scanner App (`/mobile`)
 * **Default Test Username:** `test` (or any operator created via web panel)
 * **Default Test Password:** `test`
-* *💡 Offline Package Seed:* Logging in with `test` / `test` instantly initializes the offline WatermelonDB database with mock zones (`Gate Entry 01`, `VIP Zona`, `Oshxona / Meal`) and test badges, allowing you to test camera scanning, targeting reticle, haptics, and meal validation natively without needing a live network connection!
+* *💡 Offline Package Seed:* Logging in with `test` / `test` instantly initializes the offline WatermelonDB database with mock zones (`Gate Entry 01`, `VIP Zone`, `Dining Hall / Meal`) and test badges, allowing you to test camera scanning, targeting reticle, haptics, and meal validation natively without needing a live network connection!
 
 ### 3. Backend Database Seeding (`/backend`)
 When setting up a fresh PostgreSQL database, run the automated seed script to generate default roles and the primary admin account:
@@ -34,7 +34,7 @@ npx ts-node prisma/seed.ts
 npx prisma db seed
 ```
 This creates:
-* **Roles:** `SUPER_ADMIN`, `OPERATOR`, `ZONA_MANAGER`, `OSHXONA_XODIMI`
+* **Roles:** `SUPER_ADMIN`, `OPERATOR`, `ZONE_MANAGER`, `MEAL_STAFF`
 * **Admin User:** `admin` / `admin` (hashed with bcrypt)
 
 ---

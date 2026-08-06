@@ -4,7 +4,6 @@ import DashboardLayout from './layouts/DashboardLayout';
 import LoginPage from './pages/Login/LoginPage';
 import DashboardPage from './pages/Dashboard/DashboardPage';
 import ParticipantsPage from './pages/Participants/ParticipantsPage';
-import ScannerWebPage from './pages/Scanner/ScannerWebPage';
 import ZonesPage from './pages/Zones/ZonesPage';
 import CategoriesPage from './pages/Categories/CategoriesPage';
 import UsersPage from './pages/Users/UsersPage';
@@ -25,7 +24,6 @@ function App() {
  <Route element={<DashboardLayout />}>
  <Route path="/dashboard" element={<DashboardPage />} />
  <Route path="/participants" element={<ParticipantsPage />} />
- <Route path="/scanner" element={<ScannerWebPage />} />
  <Route path="/zones" element={<ZonesPage />} />
  <Route path="/categories" element={<CategoriesPage />} />
  <Route path="/users" element={<UsersPage />} />

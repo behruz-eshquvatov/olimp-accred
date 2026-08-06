@@ -3,11 +3,12 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
-    "@expo/metro-runtime": "~57.0.7",
+    "@expo/metro-runtime": "~57.0.8",
     "@nozbe/watermelondb": "^0.28.0",
     "@react-navigation/native": "^7.3.13",
     "@react-navigation/native-stack": "^7.18.5",
-    "expo": "~57.0.8",
+    "expo": "~57.0.9",
+    "expo-build-properties": "~57.0.8",
     "expo-camera": "~57.0.3",
     "expo-linear-gradient": "^57.0.1",
     "expo-secure-store": "~57.0.1",
@@ -16,9 +17,15 @@
     "lucide-react-native": "^1.26.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
+<<<<<<< HEAD
     "react-native": "0.86.0",
     "react-native-paper": "^5.15.3",
     "react-native-safe-area-context": "^5.8.0",
+=======
+    "react-native": "0.86.2",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "~4.26.0",
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
     "react-native-svg": "15.15.4",
     "react-native-web": "^0.21.2",
     "zustand": "^5.0.14"
@@ -36,5 +43,15 @@
     "ios": "expo start --ios",
     "web": "expo start --web"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "exclude": [
+          "@nozbe/watermelondb",
+          "@nozbe/simdjson"
+        ]
+      }
+    }
+  }
 }

@@ -98,30 +98,21 @@ export class ScanService {
     }
 
     // Find current meal schedule
-    const now = new Date();
-    // In PostgreSQL, date is stored as midnight. We match the date exactly or within today.
-    // We can just find schedules where date matches today's date.
-    
     const dateStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" }); // YYYY-MM-DD
     const startOfDay = new Date(`${dateStr}T00:00:00.000Z`);
-    const endOfDay = new Date(`${dateStr}T23:59:59.999Z`);
 
-    const schedules = await this.prisma.mealSchedule.findMany({
-      where: {
-        date: {
-          gte: startOfDay,
-          lte: endOfDay,
-        }
-      },
+    const rules = await this.prisma.mealRule.findMany({
       include: { allowedCats: true },
     });
 
     const uztDate = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Tashkent" }));
-    const uztSeconds = uztDate.getHours() * 3600 + uztDate.getMinutes() * 60 + uztDate.getSeconds();
+    const uztSeconds = uztDate.getHours() * 3600 + uztDate.getMinutes() * 60;
     
-    const activeSchedule = schedules.find(s => {
-      const dbStartSec = s.startTime.getUTCHours() * 3600 + s.startTime.getUTCMinutes() * 60;
-      const dbEndSec = s.endTime.getUTCHours() * 3600 + s.endTime.getUTCMinutes() * 60;
+    const activeSchedule = rules.find((r: any) => {
+      const [sH, sM] = r.startTime.split(':').map(Number);
+      const [eH, eM] = r.endTime.split(':').map(Number);
+      const dbStartSec = sH * 3600 + sM * 60;
+      const dbEndSec = eH * 3600 + eM * 60;
       return uztSeconds >= dbStartSec && uztSeconds <= dbEndSec;
     });
 
@@ -129,26 +120,26 @@ export class ScanService {
       return this.logMeal(participantId, 'UNKNOWN', startOfDay, false, 'No active meal schedule right now', deviceId);
     }
 
-    const isCategoryAllowed = activeSchedule.allowedCats.some(cat => cat.id === participant.categoryId);
+    const isCategoryAllowed = activeSchedule.allowedCats.some((cat: any) => cat.id === participant.categoryId);
     if (!isCategoryAllowed) {
-      return this.logMeal(participantId, activeSchedule.type, startOfDay, false, 'Category not allowed for this meal', deviceId);
+      return this.logMeal(participantId, activeSchedule.name, startOfDay, false, 'Category not allowed for this meal', deviceId);
     }
 
     // Check for double eating
     const existingLog = await this.prisma.mealLog.findFirst({
       where: {
         participantId,
-        mealType: activeSchedule.type,
+        mealType: activeSchedule.name,
         date: startOfDay,
         granted: true,
       }
     });
 
     if (existingLog) {
-      return this.logMeal(participantId, activeSchedule.type, startOfDay, false, 'Meal already taken today', deviceId);
+      return this.logMeal(participantId, activeSchedule.name, startOfDay, false, 'Meal already taken today', deviceId);
     }
 
-    return this.logMeal(participantId, activeSchedule.type, startOfDay, true, 'Meal granted', deviceId);
+    return this.logMeal(participantId, activeSchedule.name, startOfDay, true, 'Meal granted', deviceId);
   }
 
   private async logMeal(participantId: string, mealType: string, date: Date, granted: boolean, reason: string, deviceId?: string) {

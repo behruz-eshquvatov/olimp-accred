@@ -11,77 +11,109 @@ export class SyncService {
       where: { status: 'ACTIVE' },
     });
     
-    const categories = await this.prisma.category.findMany();
+    const categories = await this.prisma.category.findMany({
+      include: { allowedZones: true },
+    });
     
-    const zones = await this.prisma.zone.findMany({
-      include: { allowedCats: true },
-    });
+    const zones = await this.prisma.zone.findMany();
 
-    const dateStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tashkent" }); // YYYY-MM-DD
-    const startOfDay = new Date(`${dateStr}T00:00:00.000Z`);
-    const endOfDay = new Date(`${dateStr}T23:59:59.999Z`);
-
-    const mealSchedules = await this.prisma.mealSchedule.findMany({
-      where: {
-        date: {
-          gte: startOfDay,
-          lte: endOfDay,
-        }
-      },
-      include: { allowedCats: true },
-    });
+    const mealRules = await this.prisma.mealRule.findMany();
 
     return {
-      participants,
-      categories,
-      zones,
-      mealSchedules,
+      zones: zones.map(z => {
+        const isMeal = z.name.toLowerCase().includes('dining') || z.name.toLowerCase().includes('meal') || z.name.toLowerCase().includes('restaurant') || z.code.toUpperCase().includes('REST');
+        return {
+          id: z.id,
+          name: z.name,
+          code: z.code,
+          zone_type: isMeal ? 'meal' : 'access',
+        };
+      }),
+      categories: categories.map(c => ({
+        id: c.id,
+        name: c.name,
+        color: c.color || '#2563EB',
+        icon: c.icon,
+        has_meal_access: c.hasMealAccess,
+        allowed_zone_ids: c.allowedZones.map(z => z.id),
+      })),
+      participants: participants.map(p => ({
+        id: p.id,
+        full_name: p.fullName,
+        category_id: p.categoryId,
+        status: p.status.toLowerCase(),
+        qr_code: p.qrTokenId,
+        photo_url: p.photoUrl,
+        pinfl: p.pinfl,
+        dob: p.dob,
+        document_number: p.documentNum,
+        phone: p.phone,
+        sport_type: p.sportType,
+        region: p.region,
+      })),
+      meal_schedules: mealRules.map(mr => {
+        const p1 = mr.startTime.split(':');
+        const p2 = mr.endTime.split(':');
+        return {
+          id: mr.id,
+          date: new Date().toISOString().split('T')[0],
+          meal_type: mr.name.toLowerCase().includes('lunch') ? 'lunch' : mr.name.toLowerCase().includes('dinner') ? 'dinner' : 'breakfast',
+          start_time: parseInt(p1[0]) * 60 + parseInt(p1[1]),
+          end_time: parseInt(p2[0]) * 60 + parseInt(p2[1]),
+        };
+      }),
     };
   }
 
   async uploadLogs(uploadLogsDto: UploadLogsDto) {
-    const { accessLogs, mealLogs } = uploadLogsDto;
+    const { access_logs, meal_logs } = uploadLogsDto;
 
     let accessInserted = 0;
     let mealInserted = 0;
 
     // Bulk insert access logs
-    if (accessLogs && accessLogs.length > 0) {
-      const data = accessLogs.map(log => ({
-        participantId: log.participantId,
-        zoneId: log.zoneId,
+    if (access_logs && access_logs.length > 0) {
+      const validLogs = access_logs.filter(log => log.participant_id !== 'unknown');
+      const data = validLogs.map(log => ({
+        participantId: log.participant_id,
+        zoneId: log.zone_id,
         deviceId: log.deviceId,
         scannedById: log.scannedById,
-        type: log.type,
-        granted: log.granted,
+        type: log.type || 'IN',
+        granted: log.result,
         reason: log.reason,
         timestamp: new Date(log.timestamp),
       }));
 
-      const res = await this.prisma.accessLog.createMany({
-        data,
-        skipDuplicates: true, // Prevents crashing on retries if using unique constraints
-      });
-      accessInserted = res.count;
+      if (data.length > 0) {
+        const res = await this.prisma.accessLog.createMany({
+          data,
+          skipDuplicates: true,
+        });
+        accessInserted = res.count;
+      }
     }
 
     // Bulk insert meal logs
-    if (mealLogs && mealLogs.length > 0) {
-      const data = mealLogs.map(log => ({
-        participantId: log.participantId,
+    if (meal_logs && meal_logs.length > 0) {
+      const validMealLogs = meal_logs.filter(log => log.participant_id !== 'unknown');
+      const data = validMealLogs.map(log => ({
+        participantId: log.participant_id,
         deviceId: log.deviceId,
-        mealType: log.mealType,
-        date: new Date(log.date),
+        mealType: log.meal_type || 'LUNCH',
+        date: log.date ? new Date(log.date) : new Date(log.timestamp),
         timestamp: new Date(log.timestamp),
-        granted: log.granted,
+        granted: log.result,
         reason: log.reason,
       }));
 
-      const res = await this.prisma.mealLog.createMany({
-        data,
-        skipDuplicates: true,
-      });
-      mealInserted = res.count;
+      if (data.length > 0) {
+        const res = await this.prisma.mealLog.createMany({
+          data,
+          skipDuplicates: true,
+        });
+        mealInserted = res.count;
+      }
     }
 
     return {

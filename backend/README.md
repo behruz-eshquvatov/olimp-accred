@@ -1,6 +1,6 @@
 # 🏅 QR Badge Accreditation System - Backend API
 
-This is the NestJS backend for the **QR Badge Accreditation System ("PREZIDENT OLIMPIADASI" 2026)**. It utilizes PostgreSQL (via Prisma ORM) as the primary relational database and Redis for ultra-fast, real-time occupancy caching and JWT token management.
+This is the NestJS backend for the **QR Badge Accreditation System ("PRESIDENTIAL OLYMPIAD" 2026)**. It utilizes PostgreSQL (via Prisma ORM) as the primary relational database and Redis for ultra-fast, real-time occupancy caching and JWT token management.
 
 ---
 
@@ -23,8 +23,8 @@ This generates the following credentials:
 ### Default System Roles Created by Seed:
 1. `SUPER_ADMIN` — Full access (`all`)
 2. `OPERATOR` — Access checkpoint scanner permissions (`participant.read`, `participant.create`)
-3. `ZONA_MANAGER` — Zone and access rule management (`zone.manage`, `zone.read`)
-4. `OSHXONA_XODIMI` — Dining area and meal slot scanner permissions (`meal.scan`)
+3. `ZONE_MANAGER` — Zone and access rule management (`zone.manage`, `zone.read`)
+4. `MEAL_STAFF` — Dining area and meal slot scanner permissions (`meal.scan`)
 
 ---
 

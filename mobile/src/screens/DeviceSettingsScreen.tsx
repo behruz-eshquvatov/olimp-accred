@@ -103,15 +103,16 @@ export const DeviceSettingsScreen = () => {
     setIsSyncing(true);
     try {
       await SyncService.syncAll(userToken || undefined);
-      Alert.alert('Muvaffaqiyatli', 'Barcha ma\'lumotlar sinxronizatsiya qilindi!');
+      Alert.alert('Success', 'All data has been synchronized successfully!');
     } catch (e) {
-      Alert.alert('Xatolik', 'Sinxronizatsiya amalga oshmadi. Tarmoqni tekshiring.');
+      Alert.alert('Error', 'Synchronization failed. Please check your network connection.');
     } finally {
       setIsSyncing(false);
     }
   };
 
   const handleLogout = () => {
+<<<<<<< HEAD
     if (pendingLogsCount > 0) {
       Alert.alert(
         '⚠️ DIQQAT! SINXRONIZATSIYA QILINMAGAN MA\'LUMOTLAR MAVJUD',
@@ -135,10 +136,13 @@ export const DeviceSettingsScreen = () => {
         ]
       );
     }
+=======
+    logout();
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   };
 
   const formatLastSync = (ts: number | null) => {
-    if (!ts) return 'Hozircha bo\'lmagan';
+    if (!ts) return 'Never synced';
     return new Date(ts).toLocaleTimeString();
   };
 
@@ -177,6 +181,7 @@ export const DeviceSettingsScreen = () => {
         <Appbar.Content title="Device Settings" titleStyle={{ fontWeight: '800' }} />
       </Appbar.Header>
 
+<<<<<<< HEAD
       <Animated.ScrollView
         style={[styles.scrollView, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}
         contentContainerStyle={styles.scrollContent}
@@ -204,6 +209,38 @@ export const DeviceSettingsScreen = () => {
             {renderDiagRow(
               <Clock size={18} color={Colors.status.warning.accent} />,
               'Device Time',
+=======
+        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          
+          {/* Device Diagnostics Card */}
+          <Text style={styles.sectionTitle}>DEVICE DIAGNOSTICS</Text>
+          <View style={styles.card}>
+            <View style={styles.diagRow}>
+              <View style={styles.diagLeft}>
+                <Smartphone size={20} color={Colors.primary} />
+                <Text style={styles.diagLabel}>Device ID</Text>
+              </View>
+              <Text style={styles.diagValue}>{deviceId}</Text>
+            </View>
+
+            <View style={styles.divider} />
+
+            <View style={styles.diagRow}>
+              <View style={styles.diagLeft}>
+                <ShieldCheck size={20} color={Colors.primary} />
+                <Text style={styles.diagLabel}>App Version</Text>
+              </View>
+              <Text style={styles.diagValue}>v1.0.0 (OlimpAccred)</Text>
+            </View>
+
+            <View style={styles.divider} />
+
+            <View style={styles.diagRow}>
+              <View style={styles.diagLeft}>
+                <Clock size={20} color={Colors.primary} />
+                <Text style={styles.diagLabel}>Device Time</Text>
+              </View>
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
               <View style={{ alignItems: 'flex-end' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Animated.View style={[styles.livePulseDot, { transform: [{ scale: pulseDot }] }]} />
@@ -233,6 +270,7 @@ export const DeviceSettingsScreen = () => {
           </Card.Content>
         </Card>
 
+<<<<<<< HEAD
         <Text variant="labelSmall" style={[styles.sectionTitle, { marginTop: 24, color: theme.colors.onSurfaceVariant }]}>
           SYNC MANAGEMENT
         </Text>
@@ -288,6 +326,22 @@ export const DeviceSettingsScreen = () => {
             </Button>
           </Card.Content>
         </Card>
+=======
+            <View style={styles.divider} />
+
+            <View style={styles.diagRow}>
+              <View style={styles.diagLeft}>
+                <Wifi size={20} color={Colors.primary} />
+                <Text style={styles.diagLabel}>Network Status</Text>
+              </View>
+              <View style={styles.onlineBadge}>
+                <Text style={styles.onlineText}>Online</Text>
+              </View>
+            </View>
+          </View>
+
+
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
 
         <Text variant="labelSmall" style={[styles.sectionTitle, { marginTop: 24, color: theme.colors.onSurfaceVariant }]}>
           HARDWARE TOGGLES
@@ -300,6 +354,7 @@ export const DeviceSettingsScreen = () => {
                   <Volume2 size={18} color={theme.colors.onSurfaceVariant} />
                 </Surface>
                 <View>
+<<<<<<< HEAD
                   <Text variant="bodyMedium" style={{ fontWeight: '700' }}>
                     Enable Sound
                   </Text>
@@ -309,6 +364,18 @@ export const DeviceSettingsScreen = () => {
                 </View>
               </View>
               <Switch value={soundEnabled} onValueChange={toggleSound} />
+=======
+                  <Text style={styles.toggleTitle}>Enable Sound</Text>
+                  <Text style={styles.toggleSubtitle}>Audio alert beeps on scan</Text>
+                </View>
+              </View>
+              <Switch 
+                value={soundEnabled} 
+                onValueChange={toggleSound} 
+                trackColor={{ false: '#CBD5E1', true: '#297294' }}
+                thumbColor={soundEnabled ? '#FFFFFF' : '#F1F5F9'}
+              />
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
             </View>
 
             <Divider style={styles.divider} />
@@ -319,6 +386,7 @@ export const DeviceSettingsScreen = () => {
                   <Vibrate size={18} color={theme.colors.onSurfaceVariant} />
                 </Surface>
                 <View>
+<<<<<<< HEAD
                   <Text variant="bodyMedium" style={{ fontWeight: '700' }}>
                     Enable Haptic Feedback
                   </Text>
@@ -328,10 +396,23 @@ export const DeviceSettingsScreen = () => {
                 </View>
               </View>
               <Switch value={hapticEnabled} onValueChange={toggleHaptic} />
+=======
+                  <Text style={styles.toggleTitle}>Enable Haptic Feedback</Text>
+                  <Text style={styles.toggleSubtitle}>Vibration feedback on scan</Text>
+                </View>
+              </View>
+              <Switch 
+                value={hapticEnabled} 
+                onValueChange={toggleHaptic}
+                trackColor={{ false: '#CBD5E1', true: '#297294' }}
+                thumbColor={hapticEnabled ? '#FFFFFF' : '#F1F5F9'}
+              />
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
             </View>
           </Card.Content>
         </Card>
 
+<<<<<<< HEAD
         <Button
           mode="outlined"
           onPress={handleLogout}
@@ -343,6 +424,16 @@ export const DeviceSettingsScreen = () => {
           Logout (Sessiyani yakunlash)
         </Button>
       </Animated.ScrollView>
+=======
+          {/* Logout Area */}
+          <TouchableOpacity style={styles.logoutBtn} activeOpacity={0.85} onPress={handleLogout}>
+            <LogOut size={20} color="#EF4444" />
+            <Text style={styles.logoutText}>Logout (End Session)</Text>
+          </TouchableOpacity>
+
+        </ScrollView>
+      </View>
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
     </SafeAreaView>
   );
 };
@@ -350,6 +441,32 @@ export const DeviceSettingsScreen = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
+<<<<<<< HEAD
+=======
+    backgroundColor: '#F8FAFC',
+  },
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    backgroundColor: '#FFFFFF',
+  },
+  backBtn: {
+    padding: 8,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#0F172A',
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
   scrollView: {
     flex: 1,
@@ -360,13 +477,26 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   sectionTitle: {
+<<<<<<< HEAD
     fontWeight: '800',
     letterSpacing: 1,
+=======
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#64748B',
+    letterSpacing: 0.8,
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
     marginBottom: 10,
     marginLeft: 4,
   },
   card: {
+<<<<<<< HEAD
     borderRadius: 20,
+=======
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 18,
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
   diagRow: {
     flexDirection: 'row',
@@ -379,6 +509,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+<<<<<<< HEAD
   iconBubble: {
     width: 38,
     height: 38,
@@ -393,6 +524,17 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceContainerHighest,
     justifyContent: 'center',
     alignItems: 'center',
+=======
+  diagLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: '#334155',
+  },
+  diagValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0F172A',
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
   livePulseDot: {
     width: 8,
@@ -401,10 +543,22 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.status.granted.accent,
   },
   onlineBadge: {
+<<<<<<< HEAD
     backgroundColor: Colors.status.granted.container,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 9999,
+=======
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  onlineText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Colors.primary,
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
   divider: {
     marginVertical: 10,
@@ -415,11 +569,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
+<<<<<<< HEAD
   countBadge: {
     backgroundColor: Colors.primaryContainer,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 9999,
+=======
+  syncStatusTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  syncStatusSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  countBadge: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  countBadgeWarning: {
+    backgroundColor: '#FEF3C7',
+  },
+  countText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.primary,
+  },
+  countTextWarning: {
+    color: '#D97706',
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
   warningBox: {
     flexDirection: 'row',
@@ -429,9 +612,32 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
     marginBottom: 16,
+<<<<<<< HEAD
   },
   forceSyncBtn: {
     borderRadius: 28,
+=======
+  },
+  warningText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#B45309',
+    flex: 1,
+  },
+  forceSyncBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.primary,
+    paddingVertical: 14,
+    borderRadius: 14,
+  },
+  forceSyncBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FFFFFF',
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
   toggleRow: {
     flexDirection: 'row',
@@ -445,10 +651,39 @@ const styles = StyleSheet.create({
     gap: 12,
     flex: 1,
   },
+<<<<<<< HEAD
   logoutBtn: {
     marginTop: 32,
     borderRadius: 28,
     borderColor: Colors.status.denied.accent,
     backgroundColor: Colors.status.denied.container,
+=======
+  toggleTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  toggleSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  logoutBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
+    paddingVertical: 16,
+    borderRadius: 16,
+    marginTop: 32,
+  },
+  logoutText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#EF4444',
+>>>>>>> 5b19dfca4071d5e273a511fe9d0bd8353ff98a49
   },
 });
