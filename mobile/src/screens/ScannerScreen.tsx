@@ -396,7 +396,7 @@ export const ScannerScreen = () => {
               barcodeTypes: ['qr'],
             }}
           />
-          <View style={styles.overlay} pointerEvents="none">
+          <View style={[styles.overlay, { pointerEvents: 'none' }]}>
             <View style={styles.scannerFrame}>
               <View style={[styles.corner, styles.cornerTL]} />
               <View style={[styles.corner, styles.cornerTR]} />

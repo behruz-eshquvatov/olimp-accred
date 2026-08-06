@@ -354,7 +354,7 @@ export const CameraScannerScreen = () => {
       </SafeAreaView>
 
       {/* Targeting Reticle matching UI Mockup Screen 3 */}
-      <View style={styles.reticleContainer} pointerEvents="none">
+      <View style={[styles.reticleContainer, { pointerEvents: 'none' }]}>
         <View style={styles.reticleBox}>
           <View style={[styles.corner, styles.cornerTL]} />
           <View style={[styles.corner, styles.cornerTR]} />

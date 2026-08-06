@@ -13,6 +13,7 @@ import {
  Filter,
  UserCheck,
  ShieldAlert,
+ QrCode,
 } from 'lucide-react';
 import api from '../../api/api';
 

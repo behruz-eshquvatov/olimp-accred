@@ -1,6 +1,6 @@
 import { Outlet, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { LogOut, LayoutDashboard, Users, QrCode, Settings, Menu, MapPin, Tag, FileText } from 'lucide-react';
+import { LogOut, LayoutDashboard, Users, QrCode, Settings, MapPin, Tag, FileText } from 'lucide-react';
 import { useState } from 'react';
 
 export default function DashboardLayout() {

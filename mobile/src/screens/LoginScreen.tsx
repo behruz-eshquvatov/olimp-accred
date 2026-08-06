@@ -17,50 +17,66 @@ import { AuthContext } from '../context/AuthContext';
 import { SyncService } from '../services/SyncService';
 
 const { width } = Dimensions.get('window');
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
+
+const showAlert = (title: string, message: string) => {
+  if (Platform.OS === 'web') {
+    window.alert(`${title}\n\n${message}`);
+    return;
+  }
+  Alert.alert(title, message);
+};
 
 export const LoginScreen = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   
   const { login } = useContext(AuthContext);
 
   const handleLogin = async () => {
+    setErrorMessage(null);
+
     if (!username.trim() || !password.trim()) {
-      Alert.alert('Xatolik', 'Iltimos, login va parol ni kiriting.');
+      const message = 'Iltimos, login va parol ni kiriting.';
+      setErrorMessage(message);
+      showAlert('Xatolik', message);
       return;
     }
 
     setIsSubmitting(true);
     try {
+      let token: string;
+
       if (username.trim() === 'test' && password.trim() === 'test') {
         await new Promise(resolve => setTimeout(resolve, 500));
-        await SyncService.syncAll('mock.developer.token.12345');
-        await login('mock.developer.token.12345');
-        return;
-      }
-
-      const apiUrl = process.env.EXPO_PUBLIC_API_URL;
-      const response = await fetch(`${apiUrl}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: username.trim(),
-          password: password.trim(),
-        }),
-      });
-
-      if (!response.ok) throw new Error('Invalid credentials');
-      
-      const data = await response.json();
-      if (data.access_token) {
-        await SyncService.syncAll(data.access_token);
-        await login(data.access_token);
+        token = 'mock.developer.token.12345';
       } else {
-        throw new Error('No token returned');
+        const response = await fetch(`${API_URL}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: username.trim(),
+            password: password.trim(),
+          }),
+        });
+
+        if (!response.ok) throw new Error('Invalid credentials');
+        
+        const data = await response.json();
+        if (!data.access_token) throw new Error('No token returned');
+        token = data.access_token;
       }
+
+      await login(token);
+      SyncService.syncAll(token).catch((error) => {
+        console.warn('Background sync failed after login:', error);
+      });
     } catch (error) {
-      Alert.alert('Kirishda xatolik', 'Login, parol noto\'g\'ri yoki server bilan aloqa yo\'q.');
+      const message = 'Login, parol noto\'g\'ri yoki server bilan aloqa yo\'q.';
+      setErrorMessage(message);
+      showAlert('Kirishda xatolik', message);
     } finally {
       setIsSubmitting(false);
     }
@@ -112,6 +128,10 @@ export const LoginScreen = () => {
             />
           </View>
 
+          {errorMessage ? (
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          ) : null}
+
           <TouchableOpacity 
             style={[styles.button, isSubmitting && styles.buttonDisabled]} 
             onPress={handleLogin}
@@ -122,7 +142,7 @@ export const LoginScreen = () => {
               colors={['#2563EB', '#1D4ED8']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
-              style={styles.buttonGradient}
+              style={[styles.buttonGradient, { pointerEvents: 'none' }]}
             >
               {isSubmitting ? (
                 <ActivityIndicator color="#FFFFFF" />
@@ -223,6 +243,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#0F172A',
     fontWeight: '500',
+  },
+  errorText: {
+    color: '#DC2626',
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+    marginBottom: 8,
   },
   button: {
     marginTop: 12,

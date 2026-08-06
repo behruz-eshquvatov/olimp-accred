@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { Users, UserPlus, Shield, CheckCircle, ShieldAlert, Key, Lock, Search } from 'lucide-react';
+import { useState } from 'react';
+import { Users, UserPlus, CheckCircle, Search } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+import { Card, CardContent } from '../../components/ui/card';
 
 export interface SystemUser {
  id: string;
@@ -52,7 +52,7 @@ const mockUsers: SystemUser[] = [
 ];
 
 export default function UsersPage() {
- const [users, setUsers] = useState<SystemUser[]>(mockUsers);
+ const [users] = useState<SystemUser[]>(mockUsers);
  const [search, setSearch] = useState('');
 
  const filteredUsers = users.filter(
