@@ -1,22 +1,26 @@
-import React, { useState, useContext } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
-  ActivityIndicator, 
+import React, { useState, useContext, useRef, useEffect } from 'react';
+import {
+  View,
+  StyleSheet,
   Alert,
-  Dimensions,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  Animated,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { User, Lock, ShieldCheck, ArrowRight, QrCode } from 'lucide-react-native';
+import {
+  Text,
+  TextInput,
+  Button,
+  Card,
+  Chip,
+  Surface,
+  useTheme,
+} from 'react-native-paper';
+import { User, Lock, ArrowRight, QrCode, Sparkles, ShieldCheck } from 'lucide-react-native';
 import { AuthContext } from '../context/AuthContext';
 import { SyncService } from '../services/SyncService';
+import { Colors } from '../theme/colors';
 
-const { width } = Dimensions.get('window');
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000/api';
 
 const showAlert = (title: string, message: string) => {
@@ -28,12 +32,52 @@ const showAlert = (title: string, message: string) => {
 };
 
 export const LoginScreen = () => {
+  const theme = useTheme();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  
+  const [focusedInput, setFocusedInput] = useState<'user' | 'pass' | null>(null);
+
   const { login } = useContext(AuthContext);
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.92)).current;
+  const btnScale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 400,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        speed: 25,
+        bounciness: 8,
+      }),
+    ]).start();
+  }, []);
+
+  const handlePressIn = () => {
+    Animated.spring(btnScale, {
+      toValue: 0.94,
+      useNativeDriver: true,
+      speed: 60,
+      bounciness: 12,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(btnScale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 60,
+      bounciness: 10,
+    }).start();
+  };
 
   const handleLogin = async () => {
     setErrorMessage(null);
@@ -50,7 +94,7 @@ export const LoginScreen = () => {
       let token: string;
 
       if (username.trim() === 'test' && password.trim() === 'test') {
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise(resolve => setTimeout(resolve, 600));
         token = 'mock.developer.token.12345';
       } else {
         const response = await fetch(`${API_URL}/auth/login`, {
@@ -63,7 +107,7 @@ export const LoginScreen = () => {
         });
 
         if (!response.ok) throw new Error('Invalid credentials');
-        
+
         const data = await response.json();
         if (!data.access_token) throw new Error('No token returned');
         token = data.access_token;
@@ -83,80 +127,124 @@ export const LoginScreen = () => {
   };
 
   return (
-    <LinearGradient
-      colors={['#0F172A', '#1E293B', '#334155']}
-      style={styles.container}
-    >
-      <KeyboardAvoidingView 
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
       >
-        <View style={styles.formContainer}>
-          <View style={styles.headerContainer}>
-            <View style={styles.logoBadge}>
-              <QrCode size={36} color="#2563EB" />
-            </View>
-            <Text style={styles.brandSubtitle}>2026 QR TIZIMI</Text>
-            <Text style={styles.title}>PRESIDENT OLIMP</Text>
-            <View style={styles.divider} />
-          </View>
+        <Animated.View
+          style={[
+            styles.cardWrapper,
+            {
+              opacity: fadeAnim,
+              transform: [{ scale: scaleAnim }],
+            },
+          ]}
+        >
+          <Card mode="elevated" style={styles.card}>
+            <Card.Content>
+              <View style={styles.headerContainer}>
+                <Surface style={styles.primaryBadge} elevation={1}>
+                  <QrCode size={36} color={theme.colors.primary} />
+                </Surface>
 
-          <Text style={styles.instruction}>Tizimga kirish uchun ma'lumotlarni kiriting</Text>
+                <Chip
+                  icon={() => <Sparkles size={13} color={theme.colors.primary} />}
+                  style={styles.chip}
+                  textStyle={styles.chipText}
+                >
+                  MD3 ACCREDITATION 2026
+                </Chip>
 
-          <View style={styles.inputGroup}>
-            <User size={20} color="#64748B" style={styles.inputIcon} />
-            <TextInput
-              style={styles.input}
-              placeholder="Foydalanuvchi nomi"
-              placeholderTextColor="#94A3B8"
-              value={username}
-              onChangeText={setUsername}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
+                <Text variant="headlineMedium" style={styles.title}>
+                  PRESIDENT OLIMP
+                </Text>
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                  Access & Control Operator Station
+                </Text>
+              </View>
 
-          <View style={styles.inputGroup}>
-            <Lock size={20} color="#64748B" style={styles.inputIcon} />
-            <TextInput
-              style={styles.input}
-              placeholder="Parol"
-              placeholderTextColor="#94A3B8"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-            />
-          </View>
+              <Text
+                variant="bodyMedium"
+                style={[styles.instruction, { color: theme.colors.onSurfaceVariant }]}
+              >
+                Tizimga kirish uchun ma'lumotlarni kiriting
+              </Text>
 
-          {errorMessage ? (
-            <Text style={styles.errorText}>{errorMessage}</Text>
-          ) : null}
+              <TextInput
+                mode="outlined"
+                label="Foydalanuvchi nomi"
+                value={username}
+                onChangeText={setUsername}
+                onFocus={() => setFocusedInput('user')}
+                onBlur={() => setFocusedInput(null)}
+                autoCapitalize="none"
+                autoCorrect={false}
+                left={<TextInput.Icon icon={() => (
+                  <User
+                    size={20}
+                    color={focusedInput === 'user' ? theme.colors.primary : theme.colors.onSurfaceVariant}
+                  />
+                )} />}
+                style={styles.textInput}
+                outlineColor={theme.colors.outlineVariant}
+                activeOutlineColor={theme.colors.primary}
+              />
 
-          <TouchableOpacity 
-            style={[styles.button, isSubmitting && styles.buttonDisabled]} 
-            onPress={handleLogin}
-            disabled={isSubmitting}
-            activeOpacity={0.8}
-          >
-            <LinearGradient
-              colors={['#2563EB', '#1D4ED8']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={[styles.buttonGradient, { pointerEvents: 'none' }]}
-            >
-              {isSubmitting ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <View style={styles.buttonRow}>
-                  <Text style={styles.buttonText}>TIZIMGA KIRISH</Text>
-                  <ArrowRight size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
-                </View>
-              )}
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
+              <TextInput
+                mode="outlined"
+                label="Parol"
+                value={password}
+                onChangeText={setPassword}
+                onFocus={() => setFocusedInput('pass')}
+                onBlur={() => setFocusedInput(null)}
+                secureTextEntry
+                left={<TextInput.Icon icon={() => (
+                  <Lock
+                    size={20}
+                    color={focusedInput === 'pass' ? theme.colors.primary : theme.colors.onSurfaceVariant}
+                  />
+                )} />}
+                style={styles.textInput}
+                outlineColor={theme.colors.outlineVariant}
+                activeOutlineColor={theme.colors.primary}
+              />
+
+              {errorMessage ? (
+                <Surface style={styles.errorBanner} elevation={0}>
+                  <Text variant="bodySmall" style={styles.errorText}>
+                    {errorMessage}
+                  </Text>
+                </Surface>
+              ) : null}
+
+              <Animated.View style={{ transform: [{ scale: btnScale }] }}>
+                <Button
+                  mode="contained"
+                  onPress={handleLogin}
+                  onPressIn={handlePressIn}
+                  onPressOut={handlePressOut}
+                  disabled={isSubmitting}
+                  loading={isSubmitting}
+                  contentStyle={styles.buttonContent}
+                  style={styles.button}
+                  icon={() => !isSubmitting ? <ArrowRight size={18} color={theme.colors.onPrimary} /> : undefined}
+                >
+                  TIZIMGA KIRISH
+                </Button>
+              </Animated.View>
+
+              <View style={styles.securityFooter}>
+                <ShieldCheck size={14} color={theme.colors.onSurfaceVariant} />
+                <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginLeft: 6 }}>
+                  Material Design 3 • Secure DB Sync
+                </Text>
+              </View>
+            </Card.Content>
+          </Card>
+        </Animated.View>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   );
 };
 
@@ -170,113 +258,73 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 20,
   },
-  formContainer: {
+  cardWrapper: {
     width: '100%',
     maxWidth: 420,
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    padding: 32,
-    borderRadius: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    elevation: 10,
+  },
+  card: {
+    borderRadius: 28,
   },
   headerContainer: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 20,
   },
-  logoBadge: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#EFF6FF',
+  primaryBadge: {
+    width: 68,
+    height: 68,
+    borderRadius: 22,
+    backgroundColor: Colors.primaryContainer,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#DBEAFE',
+    marginBottom: 14,
   },
-  brandSubtitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#3B82F6',
-    letterSpacing: 2,
-    marginBottom: 4,
+  chip: {
+    marginBottom: 10,
+    backgroundColor: Colors.secondaryContainer,
+  },
+  chipText: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    color: Colors.onSecondaryContainer,
   },
   title: {
-    fontSize: 28,
     fontWeight: '900',
-    color: '#0F172A',
     letterSpacing: -0.5,
   },
-  divider: {
-    width: 40,
-    height: 4,
-    backgroundColor: '#3B82F6',
-    borderRadius: 2,
-    marginTop: 16,
-  },
   instruction: {
-    fontSize: 14,
-    color: '#64748B',
-    marginBottom: 24,
+    marginBottom: 20,
     textAlign: 'center',
     fontWeight: '500',
   },
-  inputGroup: {
+  textInput: {
     marginBottom: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
+  },
+  errorBanner: {
+    backgroundColor: Colors.status.denied.container,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: Colors.status.denied.accent,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 16,
-  },
-  inputIcon: {
-    marginRight: 12,
-  },
-  input: {
-    flex: 1,
-    height: 56,
-    fontSize: 16,
-    color: '#0F172A',
-    fontWeight: '500',
+    marginBottom: 12,
   },
   errorText: {
-    color: '#DC2626',
-    fontSize: 14,
-    fontWeight: '600',
+    color: Colors.status.denied.onContainer,
+    fontWeight: '700',
     textAlign: 'center',
-    marginBottom: 8,
   },
   button: {
-    marginTop: 12,
-    borderRadius: 12,
-    overflow: 'hidden',
-    shadowColor: '#2563EB',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    borderRadius: 28,
+    marginTop: 8,
   },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
-  buttonGradient: {
+  buttonContent: {
     height: 56,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
-  buttonRow: {
+  securityFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 1,
+    justifyContent: 'center',
+    marginTop: 22,
   },
 });

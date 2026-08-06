@@ -1,21 +1,30 @@
-import React, { useEffect, useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  FlatList, 
-  TouchableOpacity, 
-  ActivityIndicator, 
-  SafeAreaView 
+import React, { useEffect, useState, useRef } from 'react';
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  Animated,
+  Easing,
 } from 'react-native';
-import { 
-  ArrowLeft, 
-  Cloud, 
-  CheckCircle2, 
-  XCircle, 
-  AlertTriangle, 
-  User, 
-  RefreshCw 
+import {
+  Text,
+  Card,
+  Chip,
+  IconButton,
+  ActivityIndicator,
+  Appbar,
+  useTheme,
+} from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  Cloud,
+  RefreshCw,
+  Clock,
+  ShieldAlert,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  ArrowLeft,
 } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { database } from '../database';
@@ -38,14 +47,131 @@ interface HistoryItem {
   type: 'access' | 'meal';
 }
 
+const AnimatedHistoryRow = ({
+  item,
+  index,
+  formatTime,
+}: {
+  item: HistoryItem;
+  index: number;
+  formatTime: (ts: number) => string;
+}) => {
+  const theme = useTheme();
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(15)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 400,
+        delay: Math.min(index * 50, 400),
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 400,
+        delay: Math.min(index * 50, 400),
+        useNativeDriver: true,
+        easing: Easing.out(Easing.cubic),
+      }),
+    ]).start();
+  }, []);
+
+  const isWarning = !item.result && (item.reason || '').toLowerCase().includes('allaqachon');
+  const statusBg = item.result
+    ? Colors.status.granted.container
+    : isWarning
+    ? Colors.status.warning.container
+    : Colors.status.denied.container;
+  const statusColor = item.result
+    ? Colors.status.granted.onContainer
+    : isWarning
+    ? Colors.status.warning.onContainer
+    : Colors.status.denied.onContainer;
+  const iconAccent = item.result
+    ? Colors.status.granted.accent
+    : isWarning
+    ? Colors.status.warning.accent
+    : Colors.status.denied.accent;
+  const statusText = item.result ? 'Granted' : isWarning ? 'Warning' : 'Denied';
+
+  return (
+    <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
+      <Card mode="elevated" style={styles.rowCard}>
+        <Card.Content style={styles.rowContent}>
+          <View style={styles.rowLeft}>
+            <View style={[styles.avatarBox, { backgroundColor: statusBg }]}>
+              {item.result ? (
+                <CheckCircle2 size={20} color={iconAccent} />
+              ) : isWarning ? (
+                <AlertCircle size={20} color={iconAccent} />
+              ) : (
+                <XCircle size={20} color={iconAccent} />
+              )}
+            </View>
+            <View style={styles.infoBox}>
+              <Text variant="titleSmall" style={{ fontWeight: '800' }} numberOfLines={1}>
+                {item.participantName}
+              </Text>
+              <View style={styles.roleRow}>
+                <Chip compact style={{ backgroundColor: statusBg, height: 22 }} textStyle={{ color: statusColor, fontSize: 11, fontWeight: '800' }}>
+                  {statusText}
+                </Chip>
+                <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                  • {item.categoryName}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.rowRight}>
+            <View style={styles.timeRow}>
+              <Clock size={12} color={theme.colors.onSurfaceVariant} />
+              <Text variant="labelSmall" style={{ fontWeight: '700' }}>
+                {formatTime(item.timestamp)}
+              </Text>
+              <Cloud
+                size={14}
+                color={item.isSynced ? Colors.status.granted.accent : Colors.status.warning.accent}
+              />
+            </View>
+            <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 3 }} numberOfLines={1}>
+              {item.zoneName}
+            </Text>
+          </View>
+        </Card.Content>
+      </Card>
+    </Animated.View>
+  );
+};
+
 export const ScanHistoryScreen = () => {
+  const theme = useTheme();
   const navigation = useNavigation<any>();
   const [logs, setLogs] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const spinAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     loadHistory();
   }, []);
+
+  const triggerRefreshAnimation = () => {
+    spinAnim.setValue(0);
+    Animated.timing(spinAnim, {
+      toValue: 1,
+      duration: 600,
+      useNativeDriver: true,
+      easing: Easing.linear,
+    }).start();
+    loadHistory();
+  };
+
+  const spin = spinAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
 
   const loadHistory = async () => {
     setIsLoading(true);
@@ -59,7 +185,6 @@ export const ScanHistoryScreen = () => {
       const accessLogs = await accessCol.query().fetch();
       const mealLogs = await mealCol.query().fetch();
 
-      // Fetch reference maps for quick lookup
       const allParticipants = await participantsCol.query().fetch();
       const pMap = new Map(allParticipants.map(p => [p.id, p]));
 
@@ -85,7 +210,7 @@ export const ScanHistoryScreen = () => {
           participantName: p ? p.fullName : 'Noma\'lum ishtirokchi',
           categoryName: c ? c.name : 'MEHMON',
           zoneName: z ? z.name : 'Gate Entry 01',
-          type: 'access'
+          type: 'access',
         });
       }
 
@@ -102,15 +227,12 @@ export const ScanHistoryScreen = () => {
           participantName: p ? p.fullName : 'Noma\'lum ishtirokchi',
           categoryName: c ? c.name : 'MEHMON',
           zoneName: log.mealType === 'lunch' ? 'Tushlik (Lunch)' : 'Oshxona (Meal)',
-          type: 'meal'
+          type: 'meal',
         });
       }
 
-      // Sort descending by timestamp
       combined.sort((a, b) => b.timestamp - a.timestamp);
-
-      // Keep last 30 items
-      setLogs(combined.slice(0, 30));
+      setLogs(combined.slice(0, 40));
     } catch (e) {
       console.error('Error loading scan history:', e);
     } finally {
@@ -127,68 +249,46 @@ export const ScanHistoryScreen = () => {
     return `${hours}:${minutes} ${ampm}`;
   };
 
-  const renderItem = ({ item }: { item: HistoryItem }) => {
-    const isWarning = !item.result && (item.reason || '').toLowerCase().includes('allaqachon');
-    const statusColor = item.result ? '#10B981' : isWarning ? '#F59E0B' : '#EF4444';
-    const statusText = item.result ? 'Granted' : isWarning ? 'Warning' : 'Denied';
-
-    return (
-      <View style={styles.rowCard}>
-        <View style={styles.rowLeft}>
-          <View style={[styles.avatarBox, { borderColor: statusColor }]}>
-            <User size={20} color={statusColor} />
-          </View>
-          <View style={styles.infoBox}>
-            <Text style={styles.participantName}>{item.participantName}</Text>
-            <View style={styles.roleRow}>
-              <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
-              <Text style={[styles.statusText, { color: statusColor }]}>{statusText}</Text>
-              <Text style={styles.roleText}>• {item.categoryName}</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.rowRight}>
-          <View style={styles.timeRow}>
-            <Text style={styles.timeText}>{formatTime(item.timestamp)}</Text>
-            <View style={styles.syncIconBox}>
-              <Cloud size={14} color={item.isSynced ? '#10B981' : '#F59E0B'} />
-            </View>
-          </View>
-          <Text style={styles.zoneText}>{item.zoneName}</Text>
-        </View>
-      </View>
-    );
-  };
-
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <ArrowLeft size={22} color="#0F172A" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Scan History/Logs</Text>
-          <TouchableOpacity style={styles.refreshBtn} onPress={loadHistory}>
-            <RefreshCw size={18} color={Colors.primary} />
-          </TouchableOpacity>
-        </View>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+      <Appbar.Header mode="center-aligned" elevated>
+        <Appbar.Action
+          icon={({ color }) => <ArrowLeft size={22} color={color} />}
+          onPress={() => navigation.goBack()}
+        />
+        <Appbar.Content title="Skanerlash Tarixi & Loglar" titleStyle={{ fontWeight: '800' }} />
+        <Appbar.Action
+          icon={() => (
+            <Animated.View style={{ transform: [{ rotate: spin }] }}>
+              <RefreshCw size={18} color={theme.colors.primary} />
+            </Animated.View>
+          )}
+          onPress={triggerRefreshAnimation}
+        />
+      </Appbar.Header>
 
+      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
         {isLoading ? (
           <View style={styles.loadingBox}>
-            <ActivityIndicator size="large" color={Colors.primary} />
+            <ActivityIndicator size="large" />
           </View>
         ) : logs.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>Hozircha tarix mavjud emas</Text>
-            <Text style={styles.emptySubtitle}>Skaner qilingan hamma ma'lumotlar shu yerda ko'rinadi</Text>
+            <ShieldAlert size={48} color={theme.colors.onSurfaceVariant} style={{ marginBottom: 12 }} />
+            <Text variant="titleMedium" style={{ fontWeight: '800' }}>
+              Hozircha tarix mavjud emas
+            </Text>
+            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center', marginTop: 6 }}>
+              Skaner qilingan barcha ma'lumotlar avtomatik tarzda shu yerda saqlanadi
+            </Text>
           </View>
         ) : (
           <FlatList
             data={logs}
             keyExtractor={item => item.id}
-            renderItem={renderItem}
+            renderItem={({ item, index }) => (
+              <AnimatedHistoryRow item={item} index={index} formatTime={formatTime} />
+            )}
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
           />
@@ -201,36 +301,9 @@ export const ScanHistoryScreen = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
   },
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  backBtn: {
-    padding: 8,
-    borderRadius: 12,
-    backgroundColor: '#F1F5F9',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  refreshBtn: {
-    padding: 8,
-    borderRadius: 12,
-    backgroundColor: '#EFF6FF',
   },
   loadingBox: {
     flex: 1,
@@ -243,38 +316,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 40,
   },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#334155',
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: '#94A3B8',
-    textAlign: 'center',
-    marginTop: 6,
-  },
   listContent: {
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 40,
   },
   rowCard: {
+    marginBottom: 10,
+    borderRadius: 16,
+  },
+  rowContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 6,
-    elevation: 2,
   },
   rowLeft: {
     flexDirection: 'row',
@@ -286,39 +340,17 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#F8FAFC',
-    borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
   },
   infoBox: {
     flex: 1,
   },
-  participantName: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
   roleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 3,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginRight: 6,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  roleText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
-    marginLeft: 4,
+    marginTop: 4,
+    gap: 6,
   },
   rowRight: {
     alignItems: 'flex-end',
@@ -326,20 +358,6 @@ const styles = StyleSheet.create({
   timeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  timeText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#334155',
-  },
-  syncIconBox: {
-    padding: 2,
-  },
-  zoneText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#94A3B8',
-    marginTop: 2,
+    gap: 4,
   },
 });

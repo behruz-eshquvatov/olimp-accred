@@ -1,27 +1,32 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  Dimensions, 
-  Modal, 
-  Vibration, 
-  SafeAreaView 
+import {
+  View,
+  StyleSheet,
+  Modal,
+  Vibration,
+  Animated,
+  Easing,
 } from 'react-native';
+import {
+  Text,
+  Button,
+  Card,
+  Chip,
+  IconButton,
+  Surface,
+  useTheme,
+} from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { 
   ArrowLeft, 
-  CheckCircle2, 
-  XCircle, 
-  AlertTriangle, 
   QrCode, 
   User, 
-  History as HistoryIcon, 
   Check, 
   X, 
-  ShieldAlert, 
-  Utensils 
+  AlertTriangle,
+  Zap,
+  ShieldCheck
 } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { database } from '../database';
@@ -33,9 +38,7 @@ import MealLog from '../database/models/MealLog';
 import MealSchedule from '../database/models/MealSchedule';
 import { useAppStore } from '../store/useAppStore';
 import { SyncService } from '../services/SyncService';
-import { Colors } from '../theme/colors';
-
-const { width, height } = Dimensions.get('window');
+import { Colors, MD3Shapes, Shadows } from '../theme/colors';
 
 interface ScanModalState {
   visible: boolean;
@@ -57,6 +60,7 @@ interface LastScanToast {
 }
 
 export const CameraScannerScreen = () => {
+  const theme = useTheme();
   const navigation = useNavigation<any>();
   const [permission, requestPermission] = useCameraPermissions();
   const [scanned, setScanned] = useState(false);
@@ -76,10 +80,44 @@ export const CameraScannerScreen = () => {
 
   const [lastToast, setLastToast] = useState<LastScanToast | null>(null);
 
+  // Animations
+  const laserAnim = useRef(new Animated.Value(0)).current;
+  const modalScale = useRef(new Animated.Value(0.85)).current;
+  const modalFade = useRef(new Animated.Value(0)).current;
+  const toastSlide = useRef(new Animated.Value(50)).current;
+
   useEffect(() => {
     if (!permission) {
       requestPermission();
     }
+
+    // Continuous Laser Up-and-Down Loop
+    const laserLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(laserAnim, {
+          toValue: 240,
+          duration: 1800,
+          useNativeDriver: true,
+          easing: Easing.inOut(Easing.quad),
+        }),
+        Animated.timing(laserAnim, {
+          toValue: 0,
+          duration: 1800,
+          useNativeDriver: true,
+          easing: Easing.inOut(Easing.quad),
+        }),
+      ])
+    );
+    laserLoop.start();
+
+    // Initial Toast Slide Up
+    Animated.spring(toastSlide, {
+      toValue: 0,
+      useNativeDriver: true,
+      bounciness: 6,
+    }).start();
+
+    return () => laserLoop.stop();
   }, [permission, requestPermission]);
 
   const triggerHaptic = (pattern: number | number[]) => {
@@ -87,7 +125,7 @@ export const CameraScannerScreen = () => {
     try {
       Vibration.vibrate(pattern);
     } catch (e) {
-      // Ignore vibration error on unsupported devices
+      // Ignore vibration error
     }
   };
 
@@ -115,6 +153,23 @@ export const CameraScannerScreen = () => {
       photoUrl,
     });
 
+    // Animate Modal Pop In
+    modalScale.setValue(0.8);
+    modalFade.setValue(0);
+    Animated.parallel([
+      Animated.spring(modalScale, {
+        toValue: 1,
+        useNativeDriver: true,
+        speed: 40,
+        bounciness: 8,
+      }),
+      Animated.timing(modalFade, {
+        toValue: 1,
+        duration: 250,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
     // Update bottom Quick Toast
     const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setLastToast({
@@ -125,10 +180,10 @@ export const CameraScannerScreen = () => {
       timeStr: nowStr,
     });
 
-    // Auto dismiss after 2 seconds for hands-free speed scanning
+    // Auto dismiss after 2.2 seconds
     scanTimeoutRef.current = setTimeout(() => {
       dismissModal();
-    }, 2000);
+    }, 2200);
   };
 
   const dismissModal = () => {
@@ -178,17 +233,14 @@ export const CameraScannerScreen = () => {
             cName = category.name;
             cColor = category.color || '#2563EB';
             
-            // 1. Check general zone access
             const allowedZones = JSON.parse(category.allowedZoneIds || '[]');
             if (!allowedZones.includes(activeZone.id)) {
               reason = `${activeZone.name} zonasiga ruxsat yo'q`;
             } else {
-              // 2. If it's a meal zone, apply meal checking rules with Time Drift Monitor!
               if (activeZone.zoneType === 'meal') {
                 if (!category.hasMealAccess) {
                   reason = "Ovqatlanish huquqi yo'q (No Meal Access)";
                 } else {
-                  // Apply timeDriftOffset to Date.now() for precise server-synced clock check
                   const syncedNowTime = Date.now() + (timeDriftOffset || 0);
                   const now = new Date(syncedNowTime);
                   const todayStr = now.toISOString().split('T')[0];
@@ -210,7 +262,6 @@ export const CameraScannerScreen = () => {
                   if (!activeSchedule) {
                     reason = "Hozirgi vaqtda faol ovqatlanish sloti yo'q";
                   } else {
-                    // Check if already eaten today during this slot
                     const mealLogsCollection = database.collections.get<MealLog>('meal_logs');
                     const startOfDay = new Date(syncedNowTime);
                     startOfDay.setHours(0,0,0,0);
@@ -233,7 +284,6 @@ export const CameraScannerScreen = () => {
                   }
                 }
               } else {
-                // Access zone access is granted
                 result = true;
               }
             }
@@ -243,7 +293,6 @@ export const CameraScannerScreen = () => {
         }
       }
 
-      // Write scan result to local WatermelonDB
       await database.write(async () => {
         const accessLogs = database.collections.get<AccessLog>('access_logs');
         await accessLogs.create((log) => {
@@ -269,10 +318,8 @@ export const CameraScannerScreen = () => {
         }
       });
 
-      // Update pending count in background
       SyncService.updatePendingLogsCount();
 
-      // Trigger Haptics & Show UI Modal
       if (result) {
         triggerHaptic(100);
         showModalResult(
@@ -319,11 +366,13 @@ export const CameraScannerScreen = () => {
 
   if (!permission.granted) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
-        <Text style={styles.noPermText}>Kameradan foydalanish uchun ruxsat kerak</Text>
-        <TouchableOpacity style={styles.permBtn} onPress={requestPermission}>
-          <Text style={styles.permBtnText}>Ruxsat berish</Text>
-        </TouchableOpacity>
+      <View style={[styles.container, styles.noPermContainer]}>
+        <Text variant="bodyLarge" style={{ fontWeight: '700', marginBottom: 16, color: theme.colors.onSurface }}>
+          Kameradan foydalanish uchun ruxsat kerak
+        </Text>
+        <Button mode="contained" onPress={requestPermission}>
+          Ruxsat berish
+        </Button>
       </View>
     );
   }
@@ -340,142 +389,237 @@ export const CameraScannerScreen = () => {
         }}
       />
 
-      {/* Header Overlay matching UI Mockup Screen 3 */}
+      {/* Header Overlay */}
       <SafeAreaView style={styles.headerOverlay}>
-        <View style={styles.headerBar}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.navigate('Home')}>
-            <ArrowLeft size={20} color="#FFFFFF" />
-          </TouchableOpacity>
-          <Text style={styles.headerZoneTitle} numberOfLines={1}>
-            {activeZone ? activeZone.name : 'Gate Entry'}
-          </Text>
-          <View style={{ width: 36 }} />
-        </View>
+        <Surface style={styles.headerBar} elevation={2}>
+          <IconButton
+            icon={() => <ArrowLeft size={20} color="#FFFFFF" />}
+            mode="contained-tonal"
+            containerColor="rgba(255, 255, 255, 0.15)"
+            size={20}
+            onPress={() => navigation.navigate('Home')}
+          />
+          <View style={{ alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Zap size={12} color="#10B981" />
+              <Text variant="labelSmall" style={styles.liveTag}>
+                LIVE HUD SCANNER
+              </Text>
+            </View>
+            <Text variant="titleSmall" style={styles.headerZoneTitle} numberOfLines={1}>
+              {activeZone ? activeZone.name : 'Gate Entry'}
+            </Text>
+          </View>
+          <View style={styles.liveIndicatorDot} />
+        </Surface>
       </SafeAreaView>
 
-      {/* Targeting Reticle matching UI Mockup Screen 3 */}
+      {/* Targeting Reticle with Animated Laser Line */}
       <View style={[styles.reticleContainer, { pointerEvents: 'none' }]}>
         <View style={styles.reticleBox}>
+          {/* Laser Scanner Animation Line */}
+          <Animated.View 
+            style={[
+              styles.laserLine, 
+              { transform: [{ translateY: laserAnim }] }
+            ]} 
+          />
+
           <View style={[styles.corner, styles.cornerTL]} />
           <View style={[styles.corner, styles.cornerTR]} />
           <View style={[styles.corner, styles.cornerBL]} />
           <View style={[styles.corner, styles.cornerBR]} />
         </View>
-        <View style={styles.reticlePill}>
-          <QrCode size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
-          <Text style={styles.reticleText}>Point camera at user badge</Text>
-        </View>
+        
+        <Surface style={styles.reticlePill} elevation={2}>
+          <QrCode size={16} color="#10B981" style={{ marginRight: 6 }} />
+          <Text variant="bodySmall" style={styles.reticleText}>
+            Point camera at user badge
+          </Text>
+        </Surface>
       </View>
 
-      {/* Quick Toast Pill at Bottom matching UI Mockup Screen 3 */}
+      {/* Quick Toast Pill at Bottom */}
       <SafeAreaView style={styles.footerOverlay}>
-        <View style={styles.quickToastCard}>
-          <View style={styles.quickToastLeft}>
-            <View style={[
-              styles.toastDot, 
-              { backgroundColor: lastToast?.result ? '#10B981' : lastToast?.isWarning ? '#F59E0B' : lastToast ? '#EF4444' : '#64748B' }
-            ]} />
-            <View>
-              <Text style={styles.toastTitle}>Recent Scans</Text>
-              <Text style={styles.toastName} numberOfLines={1}>
-                {lastToast ? `${lastToast.name} (${lastToast.result ? 'granted' : 'denied'})` : 'Hozircha skanov yo\'q'}
-              </Text>
-            </View>
-          </View>
-          <TouchableOpacity 
-            style={styles.toastHistoryBtn} 
-            onPress={() => navigation.navigate('History')}
-          >
-            <Text style={styles.toastHistoryText}>History</Text>
-          </TouchableOpacity>
-        </View>
+        <Animated.View style={[styles.quickToastWrapper, { transform: [{ translateY: toastSlide }] }]}>
+          <Card mode="elevated" style={styles.quickToastCard}>
+            <Card.Content style={styles.quickToastContent}>
+              <View style={styles.quickToastLeft}>
+                <View style={[
+                  styles.toastDot,
+                  { backgroundColor: lastToast?.result ? '#10B981' : lastToast?.isWarning ? '#F59E0B' : lastToast ? '#EF4444' : '#64748B' }
+                ]} />
+                <View style={{ flex: 1 }}>
+                  <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant, fontWeight: '700' }}>
+                    Recent Scans
+                  </Text>
+                  <Text variant="bodyMedium" style={{ fontWeight: '800' }} numberOfLines={1}>
+                    {lastToast ? `${lastToast.name} (${lastToast.result ? 'granted' : 'denied'})` : 'Hozircha skanov yo\'q'}
+                  </Text>
+                </View>
+              </View>
+              <Button
+                mode="contained-tonal"
+                compact
+                onPress={() => navigation.navigate('History')}
+              >
+                History
+              </Button>
+            </Card.Content>
+          </Card>
+        </Animated.View>
       </SafeAreaView>
 
-      {/* FULL-SCREEN RESULT MODAL matching UI Mockup Screens 4, 5, 6, 7 */}
+      {/* FULL-SCREEN RESULT MODAL */}
       <Modal 
         visible={scanModal.visible} 
-        transparent={false} 
-        animationType="slide" 
+        transparent={true} 
+        animationType="none" 
         onRequestClose={dismissModal}
       >
-        <TouchableOpacity 
-          activeOpacity={1} 
+        <Animated.View
           style={[
-            styles.modalContainer, 
-            { backgroundColor: scanModal.type === 'granted' ? '#DCFCE7' : scanModal.type === 'warning' ? '#FEF3C7' : '#FEE2E2' }
-          ]} 
-          onPress={dismissModal}
+            styles.modalOverlay,
+            { opacity: modalFade }
+          ]}
         >
-          {/* Top Banner Curve matching UI Mockup Screen 4 & 5 */}
-          <View style={[
-            styles.modalHeaderBanner, 
-            { backgroundColor: scanModal.type === 'granted' ? '#10B981' : scanModal.type === 'warning' ? '#F59E0B' : '#EF4444' }
-          ]}>
-            <SafeAreaView>
-              <Text style={styles.bannerText}>{scanModal.title}</Text>
-            </SafeAreaView>
+          <View style={{ flex: 1, width: '100%', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
+              <Card
+                mode="elevated"
+                style={[
+                  styles.md3ModalCard,
+                  {
+                    backgroundColor: scanModal.type === 'granted'
+                      ? Colors.status.granted.container
+                      : scanModal.type === 'warning'
+                      ? Colors.status.warning.container
+                      : Colors.status.denied.container,
+                  }
+                ]}
+                onPress={dismissModal}
+              >
+                <Surface
+                  style={[
+                    styles.md3ModalHeaderBanner,
+                    {
+                      backgroundColor: scanModal.type === 'granted'
+                        ? Colors.status.granted.accent
+                        : scanModal.type === 'warning'
+                        ? Colors.status.warning.accent
+                        : Colors.status.denied.accent
+                    }
+                  ]}
+                  elevation={0}
+                >
+                  <Text variant="titleMedium" style={styles.bannerText}>{scanModal.title}</Text>
+                </Surface>
+
+                <Card.Content style={styles.modalContent}>
+                  <Surface
+                    style={[
+                      styles.modalAvatarCircle,
+                      {
+                        borderColor: scanModal.type === 'granted'
+                          ? Colors.status.granted.accent
+                          : scanModal.type === 'warning'
+                          ? Colors.status.warning.accent
+                          : Colors.status.denied.accent
+                      }
+                    ]}
+                    elevation={2}
+                  >
+                    <User size={64} color={
+                      scanModal.type === 'granted'
+                        ? Colors.status.granted.onContainer
+                        : scanModal.type === 'warning'
+                        ? Colors.status.warning.onContainer
+                        : Colors.status.denied.onContainer
+                    } />
+                    <Surface
+                      style={[
+                        styles.avatarMiniBadge,
+                        {
+                          backgroundColor: scanModal.type === 'granted'
+                            ? Colors.status.granted.accent
+                            : scanModal.type === 'warning'
+                            ? Colors.status.warning.accent
+                            : Colors.status.denied.accent
+                        }
+                      ]}
+                      elevation={0}
+                    >
+                      {scanModal.type === 'granted' ? (
+                        <Check size={20} color="#FFFFFF" strokeWidth={3.5} />
+                      ) : scanModal.type === 'warning' ? (
+                        <AlertTriangle size={18} color="#FFFFFF" strokeWidth={3.5} />
+                      ) : (
+                        <X size={20} color="#FFFFFF" strokeWidth={3.5} />
+                      )}
+                    </Surface>
+                  </Surface>
+
+                  <Text variant="headlineSmall" style={[styles.modalName, { color: theme.colors.onSurface }]}>
+                    {scanModal.participantName}
+                  </Text>
+
+                  <Chip
+                    style={[styles.modalRolePill, { backgroundColor: scanModal.categoryColor || theme.colors.primary }]}
+                    textStyle={styles.modalRoleText}
+                  >
+                    {scanModal.categoryName.toUpperCase()}
+                  </Chip>
+
+                  <Text
+                    variant="titleMedium"
+                    style={{
+                      fontWeight: '900',
+                      textAlign: 'center',
+                      marginTop: 4,
+                      color: scanModal.type === 'granted'
+                        ? Colors.status.granted.onContainer
+                        : scanModal.type === 'warning'
+                        ? Colors.status.warning.onContainer
+                        : Colors.status.denied.onContainer
+                    }}
+                  >
+                    {scanModal.title}
+                  </Text>
+                  <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant, textAlign: 'center', marginTop: 6 }}>
+                    {scanModal.reason}
+                  </Text>
+
+                  <Chip
+                    icon={() => <ShieldCheck size={14} color={theme.colors.onSurfaceVariant} />}
+                    style={styles.gateBadgePill}
+                    textStyle={{ fontSize: 12, fontWeight: '700', color: theme.colors.onSurfaceVariant }}
+                  >
+                    {activeZone?.name || 'Gate Entry'} • {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </Chip>
+                </Card.Content>
+
+                <Card.Actions style={styles.modalFooter}>
+                  <Button
+                    mode="contained"
+                    onPress={dismissModal}
+                    style={[
+                      styles.md3ModalPillBtn,
+                      {
+                        backgroundColor: scanModal.type === 'granted'
+                          ? Colors.status.granted.accent
+                          : scanModal.type === 'warning'
+                          ? Colors.status.warning.accent
+                          : Colors.status.denied.accent
+                      }
+                    ]}
+                    labelStyle={styles.md3ModalPillBtnText}
+                    contentStyle={{ height: 52 }}
+                  >
+                    DAVOM ETISH
+                  </Button>
+                </Card.Actions>
+              </Card>
           </View>
-
-          <View style={styles.modalContent}>
-            {/* Participant Avatar Circle */}
-            <View style={[
-              styles.modalAvatarCircle, 
-              { borderColor: scanModal.type === 'granted' ? '#10B981' : scanModal.type === 'warning' ? '#F59E0B' : '#EF4444' }
-            ]}>
-              <User size={72} color={scanModal.type === 'granted' ? '#065F46' : scanModal.type === 'warning' ? '#92400E' : '#991B1B'} />
-              <View style={[
-                styles.avatarMiniBadge, 
-                { backgroundColor: scanModal.type === 'granted' ? '#10B981' : scanModal.type === 'warning' ? '#F59E0B' : '#EF4444' }
-              ]}>
-                {scanModal.type === 'granted' ? (
-                  <Check size={20} color="#FFFFFF" strokeWidth={3} />
-                ) : scanModal.type === 'warning' ? (
-                  <AlertTriangle size={18} color="#FFFFFF" strokeWidth={3} />
-                ) : (
-                  <X size={20} color="#FFFFFF" strokeWidth={3} />
-                )}
-              </View>
-            </View>
-
-            {/* Participant Name */}
-            <Text style={styles.modalName}>{scanModal.participantName}</Text>
-
-            {/* Neon Role Badge */}
-            <View style={[styles.modalRolePill, { backgroundColor: scanModal.categoryColor || '#2563EB' }]}>
-              <Text style={styles.modalRoleText}>{scanModal.categoryName.toUpperCase()}</Text>
-            </View>
-
-            {/* Status & Reason Text */}
-            <Text style={[
-              styles.modalStatusTitle,
-              { color: scanModal.type === 'granted' ? '#065F46' : scanModal.type === 'warning' ? '#92400E' : '#991B1B' }
-            ]}>
-              {scanModal.title}
-            </Text>
-            <Text style={styles.modalReasonText}>{scanModal.reason}</Text>
-
-            <Text style={styles.modalGateInfo}>
-              {activeZone?.name || 'Gate Entry'} • {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            </Text>
-          </View>
-
-          {/* Bottom Action Circle Button matching UI Mockup */}
-          <SafeAreaView style={styles.modalFooter}>
-            <View style={[
-              styles.modalActionBtn, 
-              { backgroundColor: scanModal.type === 'granted' ? '#10B981' : scanModal.type === 'warning' ? '#F59E0B' : '#EF4444' }
-            ]}>
-              {scanModal.type === 'granted' ? (
-                <Check size={36} color="#FFFFFF" strokeWidth={3} />
-              ) : scanModal.type === 'warning' ? (
-                <AlertTriangle size={36} color="#FFFFFF" strokeWidth={3} />
-              ) : (
-                <X size={36} color="#FFFFFF" strokeWidth={3} />
-              )}
-            </View>
-            <Text style={styles.dismissText}>Tap anywhere to continue</Text>
-          </SafeAreaView>
-        </TouchableOpacity>
+        </Animated.View>
       </Modal>
     </View>
   );
@@ -484,26 +628,16 @@ export const CameraScannerScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#090D16',
+  },
+  noPermContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    backgroundColor: Colors.surfaceContainerLow,
   },
   camera: {
     ...StyleSheet.absoluteFill,
-  },
-  noPermText: {
-    fontSize: 16,
-    color: '#0F172A',
-    fontWeight: '700',
-    marginBottom: 16,
-  },
-  permBtn: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  permBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
   },
   headerOverlay: {
     position: 'absolute',
@@ -516,23 +650,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
     marginHorizontal: 16,
     marginTop: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
     borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)',
   },
-  backBtn: {
-    padding: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 12,
+  liveTag: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#10B981',
+    letterSpacing: 1,
   },
   headerZoneTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 0.5,
+    marginTop: 2,
+  },
+  liveIndicatorDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#10B981',
   },
   reticleContainer: {
     ...StyleSheet.absoluteFill,
@@ -540,57 +684,75 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   reticleBox: {
-    width: 260,
-    height: 260,
+    width: 250,
+    height: 250,
     position: 'relative',
+    overflow: 'hidden',
+  },
+  laserLine: {
+    position: 'absolute',
+    top: 0,
+    left: 10,
+    right: 10,
+    height: 3,
+    backgroundColor: '#10B981',
+    shadowColor: '#10B981',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.9,
+    shadowRadius: 8,
+    elevation: 6,
+    borderRadius: 2,
+    zIndex: 5,
   },
   corner: {
     position: 'absolute',
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     borderColor: '#10B981',
   },
   cornerTL: {
     top: 0,
     left: 0,
-    borderTopWidth: 5,
-    borderLeftWidth: 5,
-    borderTopLeftRadius: 24,
+    borderTopWidth: 4,
+    borderLeftWidth: 4,
+    borderTopLeftRadius: 20,
   },
   cornerTR: {
     top: 0,
     right: 0,
-    borderTopWidth: 5,
-    borderRightWidth: 5,
-    borderTopRightRadius: 24,
+    borderTopWidth: 4,
+    borderRightWidth: 4,
+    borderTopRightRadius: 20,
   },
   cornerBL: {
     bottom: 0,
     left: 0,
-    borderBottomWidth: 5,
-    borderLeftWidth: 5,
-    borderBottomLeftRadius: 24,
+    borderBottomWidth: 4,
+    borderLeftWidth: 4,
+    borderBottomLeftRadius: 20,
   },
   cornerBR: {
     bottom: 0,
     right: 0,
-    borderBottomWidth: 5,
-    borderRightWidth: 5,
-    borderBottomRightRadius: 24,
+    borderBottomWidth: 4,
+    borderRightWidth: 4,
+    borderBottomRightRadius: 20,
   },
   reticlePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderRadius: 20,
     marginTop: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.3)',
   },
   reticleText: {
     color: '#FFFFFF',
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   footerOverlay: {
     position: 'absolute',
@@ -599,21 +761,17 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 10,
   },
+  quickToastWrapper: {
+    marginHorizontal: 20,
+    marginBottom: 20,
+  },
   quickToastCard: {
+    borderRadius: 20,
+  },
+  quickToastContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
-    marginBottom: 20,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 15,
-    elevation: 8,
   },
   quickToastLeft: {
     flexDirection: 'row',
@@ -626,150 +784,98 @@ const styles = StyleSheet.create({
     height: 12,
     borderRadius: 6,
   },
-  toastTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  toastName: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  toastHistoryBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: '#EFF6FF',
-    borderRadius: 12,
-  },
-  toastHistoryText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  modalContainer: {
+  modalOverlay: {
     flex: 1,
-    justifyContent: 'space-between',
-  },
-  modalHeaderBanner: {
-    paddingTop: 20,
-    paddingBottom: 30,
+    backgroundColor: 'rgba(29, 27, 32, 0.75)',
+    justifyContent: 'center',
     alignItems: 'center',
-    borderBottomLeftRadius: 36,
-    borderBottomRightRadius: 36,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
-    elevation: 6,
+    padding: 16,
+  },
+  md3ModalCard: {
+    width: '100%',
+    maxWidth: 400,
+    borderRadius: MD3Shapes.cornerExtraLarge, // 28px MD3
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: Colors.outlineVariant,
+    ...Shadows.md3Level3,
+  },
+  md3ModalHeaderBanner: {
+    paddingVertical: 18,
+    alignItems: 'center',
   },
   bannerText: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '900',
     color: '#FFFFFF',
-    letterSpacing: 1,
+    letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
   modalContent: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
-    marginTop: -20,
+    paddingVertical: 24,
   },
   modalAvatarCircle: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: '#FFFFFF',
+    width: 120,
+    height: 120,
+    borderRadius: MD3Shapes.cornerFull,
+    backgroundColor: Colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 6,
+    borderWidth: 4,
     position: 'relative',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
-    elevation: 8,
-    marginBottom: 20,
+    ...Shadows.md3Level2,
+    marginBottom: 16,
   },
   avatarMiniBadge: {
     position: 'absolute',
     bottom: -4,
     right: 4,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    borderRadius: MD3Shapes.cornerFull,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 3,
-    borderColor: '#FFFFFF',
+    borderColor: Colors.surface,
   },
   modalName: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '900',
-    color: '#0F172A',
+    color: Colors.onSurface,
     textAlign: 'center',
-    letterSpacing: 0.5,
+    letterSpacing: 0.2,
   },
   modalRolePill: {
-    paddingHorizontal: 18,
-    paddingVertical: 6,
-    borderRadius: 16,
     marginTop: 8,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 4,
+    marginBottom: 14,
   },
   modalRoleText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '900',
     color: '#FFFFFF',
     letterSpacing: 1,
   },
-  modalStatusTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginTop: 10,
-  },
-  modalReasonText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#475569',
-    textAlign: 'center',
-    marginTop: 6,
-    paddingHorizontal: 20,
-  },
-  modalGateInfo: {
-    fontSize: 13,
-    color: '#64748B',
-    fontWeight: '600',
+  gateBadgePill: {
     marginTop: 16,
+    backgroundColor: Colors.surfaceContainerHigh,
   },
   modalFooter: {
-    alignItems: 'center',
-    paddingBottom: 30,
+    paddingHorizontal: 24,
+    paddingBottom: 24,
   },
-  modalActionBtn: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 15,
-    elevation: 8,
-    marginBottom: 12,
+  md3ModalPillBtn: {
+    flex: 1,
+    borderRadius: MD3Shapes.cornerFull,
   },
-  dismissText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#64748B',
+  md3ModalPillBtnText: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: 1.2,
   },
 });
+
+

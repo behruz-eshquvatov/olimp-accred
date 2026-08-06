@@ -1,26 +1,34 @@
-import React, { useContext, useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  ScrollView, 
-  Switch, 
-  Alert, 
-  ActivityIndicator, 
-  SafeAreaView 
+import React, { useContext, useState, useEffect, useRef } from 'react';
+import {
+  View,
+  StyleSheet,
+  Alert,
+  Animated,
+  Easing,
 } from 'react-native';
-import { 
-  ArrowLeft, 
-  Smartphone, 
-  Clock, 
-  Wifi, 
-  Volume2, 
-  Vibrate, 
-  RefreshCw, 
-  LogOut, 
-  AlertTriangle, 
-  ShieldCheck 
+import {
+  Text,
+  Card,
+  Button,
+  Switch,
+  Divider,
+  Appbar,
+  Surface,
+  ActivityIndicator,
+  useTheme,
+} from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  Smartphone,
+  Clock,
+  Wifi,
+  Volume2,
+  Vibrate,
+  RefreshCw,
+  LogOut,
+  AlertTriangle,
+  ShieldCheck,
+  ArrowLeft,
 } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '../store/useAppStore';
@@ -29,27 +37,66 @@ import { AuthContext } from '../context/AuthContext';
 import { Colors } from '../theme/colors';
 
 export const DeviceSettingsScreen = () => {
+  const theme = useTheme();
   const navigation = useNavigation<any>();
   const { logout, userToken } = useContext(AuthContext);
-  const { 
-    deviceId, 
-    soundEnabled, 
-    hapticEnabled, 
-    toggleSound, 
-    toggleHaptic, 
-    pendingLogsCount, 
-    lastSyncTimestamp, 
-    timeDriftOffset 
+  const {
+    deviceId,
+    soundEnabled,
+    hapticEnabled,
+    toggleSound,
+    toggleHaptic,
+    pendingLogsCount,
+    lastSyncTimestamp,
+    timeDriftOffset,
   } = useAppStore();
 
   const [isSyncing, setIsSyncing] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
 
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(20)).current;
+  const pulseDot = useRef(new Animated.Value(1)).current;
+
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
-    return () => clearInterval(timer);
+
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 500,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 500,
+        useNativeDriver: true,
+        easing: Easing.out(Easing.cubic),
+      }),
+    ]).start();
+
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseDot, {
+          toValue: 1.4,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseDot, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    loop.start();
+
+    return () => {
+      clearInterval(timer);
+      loop.stop();
+    };
   }, []);
 
   const handleForceSync = async () => {
@@ -71,11 +118,11 @@ export const DeviceSettingsScreen = () => {
         `Tizimda ${pendingLogsCount} ta sinxronizatsiya qilinmagan skanerlash logi bor. Agar hozir tizimdan chiqsangiz, bu ma\'lumotlar o'chib ketadi! Skanerlash loglarini yo'qotmaslik uchun avval sinxronizatsiya qiling.`,
         [
           { text: 'Bekor qilish', style: 'cancel' },
-          { 
-            text: 'Baribir chiqish (O\'chirish)', 
-            style: 'destructive', 
-            onPress: () => logout() 
-          }
+          {
+            text: 'Baribir chiqish (O\'chirish)',
+            style: 'destructive',
+            onPress: () => logout(),
+          },
         ]
       );
     } else {
@@ -84,7 +131,7 @@ export const DeviceSettingsScreen = () => {
         'Haqiqatan ham operator sessiyasini yakunlamoqchimisiz?',
         [
           { text: 'Yo\'q', style: 'cancel' },
-          { text: 'Ha, chiqish', style: 'destructive', onPress: () => logout() }
+          { text: 'Ha, chiqish', style: 'destructive', onPress: () => logout() },
         ]
       );
     }
@@ -95,159 +142,207 @@ export const DeviceSettingsScreen = () => {
     return new Date(ts).toLocaleTimeString();
   };
 
+  const renderDiagRow = (
+    icon: React.ReactNode,
+    label: string,
+    value: React.ReactNode,
+    iconBg: string
+  ) => (
+    <View style={styles.diagRow}>
+      <View style={styles.diagLeft}>
+        <Surface style={[styles.iconBubble, { backgroundColor: iconBg }]} elevation={0}>
+          {icon}
+        </Surface>
+        <Text variant="bodyMedium" style={{ fontWeight: '700' }}>
+          {label}
+        </Text>
+      </View>
+      {typeof value === 'string' ? (
+        <Text variant="bodyMedium" style={{ fontWeight: '800' }}>
+          {value}
+        </Text>
+      ) : (
+        value
+      )}
+    </View>
+  );
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <ArrowLeft size={22} color="#0F172A" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Device Settings</Text>
-          <View style={{ width: 38 }} />
-        </View>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+      <Appbar.Header mode="center-aligned" elevated>
+        <Appbar.Action
+          icon={({ color }) => <ArrowLeft size={22} color={color} />}
+          onPress={() => navigation.goBack()}
+        />
+        <Appbar.Content title="Device Settings" titleStyle={{ fontWeight: '800' }} />
+      </Appbar.Header>
 
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          
-          {/* Device Diagnostics Card */}
-          <Text style={styles.sectionTitle}>DEVICE DIAGNOSTICS</Text>
-          <View style={styles.card}>
-            <View style={styles.diagRow}>
-              <View style={styles.diagLeft}>
-                <Smartphone size={20} color={Colors.primary} />
-                <Text style={styles.diagLabel}>Device ID</Text>
-              </View>
-              <Text style={styles.diagValue}>{deviceId}</Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.diagRow}>
-              <View style={styles.diagLeft}>
-                <ShieldCheck size={20} color="#10B981" />
-                <Text style={styles.diagLabel}>App Version</Text>
-              </View>
-              <Text style={styles.diagValue}>v1.0.0 (OlimpAccred)</Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.diagRow}>
-              <View style={styles.diagLeft}>
-                <Clock size={20} color="#F59E0B" />
-                <Text style={styles.diagLabel}>Device Time</Text>
-              </View>
+      <Animated.ScrollView
+        style={[styles.scrollView, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text variant="labelSmall" style={[styles.sectionTitle, { color: theme.colors.onSurfaceVariant }]}>
+          DEVICE DIAGNOSTICS
+        </Text>
+        <Card mode="elevated" style={styles.card}>
+          <Card.Content>
+            {renderDiagRow(
+              <Smartphone size={18} color={theme.colors.primary} />,
+              'Device ID',
+              deviceId,
+              Colors.primaryContainer
+            )}
+            <Divider style={styles.divider} />
+            {renderDiagRow(
+              <ShieldCheck size={18} color={Colors.status.granted.accent} />,
+              'App Version',
+              'v1.0.0 (OlimpAccred)',
+              Colors.status.granted.container
+            )}
+            <Divider style={styles.divider} />
+            {renderDiagRow(
+              <Clock size={18} color={Colors.status.warning.accent} />,
+              'Device Time',
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={styles.diagValue}>{currentTime.toLocaleTimeString()}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Animated.View style={[styles.livePulseDot, { transform: [{ scale: pulseDot }] }]} />
+                  <Text variant="bodyMedium" style={{ fontWeight: '800' }}>
+                    {currentTime.toLocaleTimeString()}
+                  </Text>
+                </View>
                 {timeDriftOffset !== 0 && (
-                  <Text style={styles.driftText}>
+                  <Text variant="labelSmall" style={{ color: Colors.status.warning.accent, marginTop: 2 }}>
                     Drift: {(timeDriftOffset / 1000).toFixed(1)}s
                   </Text>
                 )}
-              </View>
-            </View>
+              </View>,
+              Colors.status.warning.container
+            )}
+            <Divider style={styles.divider} />
+            {renderDiagRow(
+              <Wifi size={18} color={Colors.status.granted.accent} />,
+              'Network Status',
+              <Surface style={styles.onlineBadge} elevation={0}>
+                <Text variant="labelSmall" style={{ fontWeight: '800', color: Colors.status.granted.onContainer }}>
+                  Online
+                </Text>
+              </Surface>,
+              Colors.status.granted.container
+            )}
+          </Card.Content>
+        </Card>
 
-            <View style={styles.divider} />
-
-            <View style={styles.diagRow}>
-              <View style={styles.diagLeft}>
-                <Wifi size={20} color="#10B981" />
-                <Text style={styles.diagLabel}>Network Status</Text>
-              </View>
-              <View style={styles.onlineBadge}>
-                <Text style={styles.onlineText}>Online</Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Sync Management */}
-          <Text style={[styles.sectionTitle, { marginTop: 24 }]}>SYNC MANAGEMENT</Text>
-          <View style={styles.card}>
+        <Text variant="labelSmall" style={[styles.sectionTitle, { marginTop: 24, color: theme.colors.onSurfaceVariant }]}>
+          SYNC MANAGEMENT
+        </Text>
+        <Card mode="elevated" style={styles.card}>
+          <Card.Content>
             <View style={styles.syncStatusRow}>
               <View>
-                <Text style={styles.syncStatusTitle}>Pending Offline Logs</Text>
-                <Text style={styles.syncStatusSubtitle}>
+                <Text variant="titleMedium" style={{ fontWeight: '800' }}>
+                  Pending Offline Logs
+                </Text>
+                <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 2 }}>
                   Oxirgi sinxronizatsiya: {formatLastSync(lastSyncTimestamp)}
                 </Text>
               </View>
-              <View style={[styles.countBadge, pendingLogsCount > 0 && styles.countBadgeWarning]}>
-                <Text style={[styles.countText, pendingLogsCount > 0 && styles.countTextWarning]}>
+              <Surface
+                style={[
+                  styles.countBadge,
+                  pendingLogsCount > 0 && { backgroundColor: Colors.status.warning.container },
+                ]}
+                elevation={0}
+              >
+                <Text
+                  variant="titleMedium"
+                  style={{
+                    fontWeight: '900',
+                    color: pendingLogsCount > 0 ? Colors.status.warning.onContainer : theme.colors.primary,
+                  }}
+                >
                   {pendingLogsCount}
                 </Text>
-              </View>
+              </Surface>
             </View>
 
             {pendingLogsCount > 0 && (
-              <View style={styles.warningBox}>
-                <AlertTriangle size={18} color="#D97706" />
-                <Text style={styles.warningText}>
+              <Surface style={styles.warningBox} elevation={0}>
+                <AlertTriangle size={18} color={Colors.status.warning.accent} />
+                <Text variant="bodySmall" style={{ color: Colors.status.warning.onContainer, fontWeight: '700', flex: 1 }}>
                   {pendingLogsCount} ta log serverga yuklanishni kutmoqda.
                 </Text>
-              </View>
+              </Surface>
             )}
 
-            <TouchableOpacity 
-              style={styles.forceSyncBtn} 
+            <Button
+              mode="contained"
               onPress={handleForceSync}
               disabled={isSyncing}
+              loading={isSyncing}
+              icon={() => !isSyncing ? <RefreshCw size={18} color={theme.colors.onPrimary} /> : undefined}
+              style={styles.forceSyncBtn}
+              contentStyle={{ paddingVertical: 6 }}
             >
-              {isSyncing ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <>
-                  <RefreshCw size={18} color="#FFFFFF" />
-                  <Text style={styles.forceSyncBtnText}>Force Sync Now</Text>
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
+              Force Sync Now
+            </Button>
+          </Card.Content>
+        </Card>
 
-          {/* Hardware Toggles */}
-          <Text style={[styles.sectionTitle, { marginTop: 24 }]}>HARDWARE TOGGLES</Text>
-          <View style={styles.card}>
+        <Text variant="labelSmall" style={[styles.sectionTitle, { marginTop: 24, color: theme.colors.onSurfaceVariant }]}>
+          HARDWARE TOGGLES
+        </Text>
+        <Card mode="elevated" style={styles.card}>
+          <Card.Content>
             <View style={styles.toggleRow}>
               <View style={styles.toggleLeft}>
-                <Volume2 size={20} color="#475569" />
+                <Surface style={styles.iconBubbleGray} elevation={0}>
+                  <Volume2 size={18} color={theme.colors.onSurfaceVariant} />
+                </Surface>
                 <View>
-                  <Text style={styles.toggleTitle}>Enable Sound</Text>
-                  <Text style={styles.toggleSubtitle}>Ovozli ogohlantirish signallari</Text>
+                  <Text variant="bodyMedium" style={{ fontWeight: '700' }}>
+                    Enable Sound
+                  </Text>
+                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                    Ovozli ogohlantirish signallari
+                  </Text>
                 </View>
               </View>
-              <Switch 
-                value={soundEnabled} 
-                onValueChange={toggleSound} 
-                trackColor={{ false: '#CBD5E1', true: '#93C5FD' }}
-                thumbColor={soundEnabled ? Colors.primary : '#F1F5F9'}
-              />
+              <Switch value={soundEnabled} onValueChange={toggleSound} />
             </View>
 
-            <View style={styles.divider} />
+            <Divider style={styles.divider} />
 
             <View style={styles.toggleRow}>
               <View style={styles.toggleLeft}>
-                <Vibrate size={20} color="#475569" />
+                <Surface style={styles.iconBubbleGray} elevation={0}>
+                  <Vibrate size={18} color={theme.colors.onSurfaceVariant} />
+                </Surface>
                 <View>
-                  <Text style={styles.toggleTitle}>Enable Haptic Feedback</Text>
-                  <Text style={styles.toggleSubtitle}>Skanerlanganda vibratsiya</Text>
+                  <Text variant="bodyMedium" style={{ fontWeight: '700' }}>
+                    Enable Haptic Feedback
+                  </Text>
+                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                    Skanerlanganda vibratsiya
+                  </Text>
                 </View>
               </View>
-              <Switch 
-                value={hapticEnabled} 
-                onValueChange={toggleHaptic}
-                trackColor={{ false: '#CBD5E1', true: '#93C5FD' }}
-                thumbColor={hapticEnabled ? Colors.primary : '#F1F5F9'}
-              />
+              <Switch value={hapticEnabled} onValueChange={toggleHaptic} />
             </View>
-          </View>
+          </Card.Content>
+        </Card>
 
-          {/* Logout Area */}
-          <TouchableOpacity style={styles.logoutBtn} activeOpacity={0.85} onPress={handleLogout}>
-            <LogOut size={20} color="#EF4444" />
-            <Text style={styles.logoutText}>Logout (Sessiyani yakunlash)</Text>
-          </TouchableOpacity>
-
-        </ScrollView>
-      </View>
+        <Button
+          mode="outlined"
+          onPress={handleLogout}
+          icon={() => <LogOut size={20} color={Colors.status.denied.onContainer} />}
+          textColor={Colors.status.denied.onContainer}
+          style={styles.logoutBtn}
+          contentStyle={{ paddingVertical: 8 }}
+        >
+          Logout (Sessiyani yakunlash)
+        </Button>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 };
@@ -255,31 +350,6 @@ export const DeviceSettingsScreen = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#F8FAFC',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  backBtn: {
-    padding: 8,
-    borderRadius: 12,
-    backgroundColor: '#F1F5F9',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
   },
   scrollView: {
     flex: 1,
@@ -290,67 +360,54 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   sectionTitle: {
-    fontSize: 12,
     fontWeight: '800',
-    color: '#64748B',
-    letterSpacing: 0.8,
+    letterSpacing: 1,
     marginBottom: 10,
     marginLeft: 4,
   },
   card: {
-    backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.02,
-    shadowRadius: 6,
-    elevation: 2,
   },
   diagRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   diagLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  diagLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#334155',
+  iconBubble: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  diagValue: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0F172A',
+  iconBubbleGray: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: Colors.surfaceContainerHighest,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  driftText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#D97706',
-    marginTop: 2,
+  livePulseDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: Colors.status.granted.accent,
   },
   onlineBadge: {
-    backgroundColor: '#D1FAE5',
-    paddingHorizontal: 10,
+    backgroundColor: Colors.status.granted.container,
+    paddingHorizontal: 12,
     paddingVertical: 4,
-    borderRadius: 8,
-  },
-  onlineText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#065F46',
+    borderRadius: 9999,
   },
   divider: {
-    height: 1,
-    backgroundColor: '#F1F5F9',
-    marginVertical: 8,
+    marginVertical: 10,
   },
   syncStatusRow: {
     flexDirection: 'row',
@@ -358,69 +415,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  syncStatusTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  syncStatusSubtitle: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 2,
-  },
   countBadge: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: Colors.primaryContainer,
     paddingHorizontal: 14,
     paddingVertical: 6,
-    borderRadius: 12,
-  },
-  countBadgeWarning: {
-    backgroundColor: '#FEF3C7',
-  },
-  countText: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: Colors.primary,
-  },
-  countTextWarning: {
-    color: '#D97706',
+    borderRadius: 9999,
   },
   warningBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#FFFBEB',
+    backgroundColor: Colors.status.warning.container,
     padding: 12,
     borderRadius: 12,
     marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#FEF3C7',
-  },
-  warningText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#B45309',
-    flex: 1,
   },
   forceSyncBtn: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: Colors.primary,
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
-  forceSyncBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    borderRadius: 28,
   },
   toggleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   toggleLeft: {
     flexDirection: 'row',
@@ -428,31 +445,10 @@ const styles = StyleSheet.create({
     gap: 12,
     flex: 1,
   },
-  toggleTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  toggleSubtitle: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 2,
-  },
   logoutBtn: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: '#FEF2F2',
-    paddingVertical: 16,
-    borderRadius: 16,
     marginTop: 32,
-    borderWidth: 1,
-    borderColor: '#FEE2E2',
-  },
-  logoutText: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#EF4444',
+    borderRadius: 28,
+    borderColor: Colors.status.denied.accent,
+    backgroundColor: Colors.status.denied.container,
   },
 });

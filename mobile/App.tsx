@@ -1,8 +1,10 @@
 import React, { useContext, useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, View, ActivityIndicator } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { PaperProvider, ActivityIndicator } from 'react-native-paper';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, AuthContext } from './src/context/AuthContext';
 import { LoginScreen } from './src/screens/LoginScreen';
@@ -11,6 +13,7 @@ import { CameraScannerScreen } from './src/screens/CameraScannerScreen';
 import { ScanHistoryScreen } from './src/screens/ScanHistoryScreen';
 import { DeviceSettingsScreen } from './src/screens/DeviceSettingsScreen';
 import { SyncService } from './src/services/SyncService';
+import { appTheme } from './src/theme/paperTheme';
 
 const Stack = createNativeStackNavigator();
 
@@ -39,7 +42,7 @@ const RootNavigator = () => {
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#2563EB" />
+        <ActivityIndicator size="large" />
       </View>
     );
   }
@@ -64,17 +67,21 @@ const RootNavigator = () => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <RootNavigator />
-      <StatusBar style="dark" />
-    </AuthProvider>
+    <SafeAreaProvider>
+      <PaperProvider theme={appTheme}>
+        <AuthProvider>
+          <RootNavigator />
+          <StatusBar style="dark" />
+        </AuthProvider>
+      </PaperProvider>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: appTheme.colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },

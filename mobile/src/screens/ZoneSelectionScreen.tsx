@@ -1,28 +1,34 @@
-import React, { useEffect, useState, useContext } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  ScrollView, 
-  ActivityIndicator, 
-  Dimensions, 
-  SafeAreaView 
+import React, { useEffect, useState, useContext, useRef } from 'react';
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  Animated,
 } from 'react-native';
-import { 
-  Shield, 
-  MapPin, 
-  Utensils, 
-  ChevronRight, 
-  Home, 
-  History, 
-  Settings, 
-  User, 
-  CheckCircle2, 
-  Clock, 
-  RefreshCw 
+import {
+  Text,
+  Card,
+  Chip,
+  IconButton,
+  Surface,
+  ActivityIndicator,
+  BottomNavigation,
+  useTheme,
+} from 'react-native-paper';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  Shield,
+  MapPin,
+  Utensils,
+  ChevronRight,
+  User,
+  RefreshCw,
+  Sparkles,
+  Zap,
+  Home,
+  History,
+  Settings,
 } from 'lucide-react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { database } from '../database';
 import Zone from '../database/models/Zone';
@@ -33,9 +39,112 @@ import { SyncService } from '../services/SyncService';
 import { AuthContext } from '../context/AuthContext';
 import { Colors } from '../theme/colors';
 
-const { width } = Dimensions.get('window');
+const MD3ZoneCard = ({
+  zone,
+  isSelected,
+  onSelect,
+  getZoneIcon,
+}: {
+  zone: Zone;
+  isSelected: boolean;
+  onSelect: (zone: Zone) => void;
+  getZoneIcon: (type?: string, code?: string, isSelected?: boolean) => React.ReactNode;
+}) => {
+  const theme = useTheme();
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+
+  const handlePressIn = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 0.95,
+      useNativeDriver: true,
+      speed: 60,
+      bounciness: 12,
+    }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scaleAnim, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 60,
+      bounciness: 10,
+    }).start();
+  };
+
+  return (
+    <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+      <Card
+        mode="elevated"
+        style={[
+          styles.zoneCard,
+          isSelected && { backgroundColor: theme.colors.primaryContainer, borderColor: theme.colors.primary, borderWidth: 1 },
+        ]}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        onPress={() => onSelect(zone)}
+      >
+        <Card.Content style={styles.zoneCardContent}>
+          <View style={styles.zoneCardLeft}>
+            <Surface
+              style={[
+                styles.iconBox,
+                { backgroundColor: isSelected ? theme.colors.primary : theme.colors.secondaryContainer },
+              ]}
+              elevation={0}
+            >
+              {getZoneIcon(zone.zoneType, zone.code, isSelected)}
+            </Surface>
+            <View style={{ flex: 1 }}>
+              <View style={styles.cardHeaderRow}>
+                <Text
+                  variant="titleMedium"
+                  style={{
+                    fontWeight: '800',
+                    color: isSelected ? theme.colors.onPrimaryContainer : theme.colors.onSurface,
+                    flex: 1,
+                  }}
+                >
+                  {zone.name || 'Noma\'lum zona'}
+                </Text>
+                {isSelected && (
+                  <Chip compact style={styles.activeChip} textStyle={styles.activeChipText}>
+                    FAOL
+                  </Chip>
+                )}
+              </View>
+              <Text
+                variant="bodySmall"
+                style={{
+                  fontWeight: '700',
+                  marginTop: 4,
+                  color: isSelected ? theme.colors.primary : theme.colors.onSurfaceVariant,
+                }}
+              >
+                KOD: {zone.code || 'N/A'} • {(zone.zoneType || 'general').toUpperCase()}
+              </Text>
+            </View>
+          </View>
+
+          <Surface
+            style={[
+              styles.chevronBox,
+              { backgroundColor: isSelected ? theme.colors.primary : theme.colors.elevation.level4 },
+            ]}
+            elevation={0}
+          >
+            <ChevronRight
+              size={18}
+              color={isSelected ? theme.colors.onPrimary : theme.colors.onSurfaceVariant}
+            />
+          </Surface>
+        </Card.Content>
+      </Card>
+    </Animated.View>
+  );
+};
 
 export const ZoneSelectionScreen = () => {
+  const theme = useTheme();
   const navigation = useNavigation<any>();
   const { userToken } = useContext(AuthContext);
   const { deviceId, activeZone, setActiveZone, pendingLogsCount, lastSyncTimestamp } = useAppStore();
@@ -44,11 +153,28 @@ export const ZoneSelectionScreen = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [stats, setStats] = useState({ gate: 0, areas: 0, monitoring: 0 });
+  const [navIndex, setNavIndex] = useState(0);
+
+  const headerFade = useRef(new Animated.Value(0)).current;
+  const contentSlide = useRef(new Animated.Value(20)).current;
 
   useEffect(() => {
     loadZonesAndStats();
-    // Also update pending logs count on mount
     SyncService.updatePendingLogsCount();
+
+    Animated.parallel([
+      Animated.timing(headerFade, {
+        toValue: 1,
+        duration: 400,
+        useNativeDriver: true,
+      }),
+      Animated.spring(contentSlide, {
+        toValue: 0,
+        useNativeDriver: true,
+        speed: 25,
+        bounciness: 8,
+      }),
+    ]).start();
   }, []);
 
   const loadZonesAndStats = async () => {
@@ -58,21 +184,19 @@ export const ZoneSelectionScreen = () => {
       const allZones = await zonesCol.query().fetch();
       setZones(allZones);
 
-      // If no active zone is set yet, default to first zone
       if (!activeZone && allZones.length > 0) {
         setActiveZone(allZones[0]);
       }
 
-      // Load stats counts
       const accessCol = database.collections.get<AccessLog>('access_logs');
       const mealCol = database.collections.get<MealLog>('meal_logs');
       const accessCount = await accessCol.query().fetchCount();
       const mealCount = await mealCol.query().fetchCount();
 
       setStats({
-        gate: Math.floor(accessCount * 0.7) || 12, // demo/real split
+        gate: Math.floor(accessCount * 0.7) || 12,
         areas: Math.floor(accessCount * 0.3) || 4,
-        monitoring: mealCount || 8
+        monitoring: mealCount || 8,
       });
     } catch (e) {
       console.error('Error loading zones:', e);
@@ -104,142 +228,179 @@ export const ZoneSelectionScreen = () => {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   };
 
-  const getZoneIcon = (type?: string, code?: string) => {
+  const getZoneIcon = (type?: string, code?: string, isSelected?: boolean) => {
+    const iconColor = isSelected ? Colors.onPrimary : Colors.onSecondaryContainer;
     const safeCode = (code || '').toUpperCase();
     const safeType = (type || '').toLowerCase();
     if (safeType === 'meal' || safeCode.includes('REST') || safeCode.includes('MEAL')) {
-      return <Utensils size={24} color="#FFFFFF" />;
+      return <Utensils size={22} color={iconColor} />;
     }
     if (safeCode.includes('VIP') || safeCode.includes('GATE')) {
-      return <Shield size={24} color="#FFFFFF" />;
+      return <Shield size={22} color={iconColor} />;
     }
-    return <MapPin size={24} color="#FFFFFF" />;
+    return <MapPin size={22} color={iconColor} />;
+  };
+
+  const handleNavChange = (index: number) => {
+    setNavIndex(index);
+    if (index === 1) navigation.navigate('History');
+    if (index === 2) navigation.navigate('Settings');
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        {/* Top Header */}
-        <View style={styles.header}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]}>
+      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+        <Animated.View style={[styles.header, { opacity: headerFade, backgroundColor: theme.colors.surface }]}>
           <View>
-            <Text style={styles.welcomeSubtitle}>XUSH KELIBSIZ</Text>
-            <Text style={styles.welcomeTitle}>Operator ({deviceId})</Text>
-          </View>
-          <View style={styles.avatarCircle}>
-            <User size={24} color={Colors.primaryDark} />
-          </View>
-        </View>
-
-        {/* Sync Status Widget */}
-        <View style={styles.syncWidget}>
-          <View style={styles.syncInfo}>
-            {pendingLogsCount === 0 ? (
-              <CheckCircle2 size={18} color="#10B981" />
-            ) : (
-              <Clock size={18} color="#F59E0B" />
-            )}
-            <Text style={styles.syncText}>
-              {pendingLogsCount === 0 ? '🟢 Fully Synced' : `🟡 ${pendingLogsCount} Logs Pending`}
+            <View style={styles.headerSubtitleRow}>
+              <Zap size={13} color={theme.colors.primary} />
+              <Text variant="labelSmall" style={{ color: theme.colors.primary, fontWeight: '800', letterSpacing: 1.2 }}>
+                OPERATOR HUB
+              </Text>
+            </View>
+            <Text variant="headlineSmall" style={{ fontWeight: '900' }}>
+              Operator ({deviceId})
             </Text>
-            <Text style={styles.syncTime}>• Oxirgi: {formatLastSync(lastSyncTimestamp)}</Text>
           </View>
-          <TouchableOpacity 
-            style={styles.syncBtn} 
-            onPress={handleForceSync} 
-            disabled={isSyncing}
-          >
-            {isSyncing ? (
-              <ActivityIndicator size="small" color={Colors.primary} />
+          <Surface style={styles.avatarCircle} elevation={1}>
+            <User size={22} color={theme.colors.primary} />
+          </Surface>
+        </Animated.View>
+
+        <Animated.View style={[styles.syncWidget, { opacity: headerFade }]}>
+          <Surface style={styles.syncSurface} elevation={1}>
+            <View style={styles.syncInfo}>
+              <View
+                style={[
+                  styles.statusDot,
+                  {
+                    backgroundColor:
+                      pendingLogsCount === 0
+                        ? Colors.status.granted.accent
+                        : Colors.status.warning.accent,
+                  },
+                ]}
+              />
+              <Text variant="bodySmall" style={{ fontWeight: '800' }}>
+                {pendingLogsCount === 0 ? 'Fully Synced' : `${pendingLogsCount} Logs Pending`}
+              </Text>
+              <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                • Oxirgi: {formatLastSync(lastSyncTimestamp)}
+              </Text>
+            </View>
+            <IconButton
+              icon={() =>
+                isSyncing ? (
+                  <ActivityIndicator size="small" />
+                ) : (
+                  <RefreshCw size={16} color={theme.colors.primary} />
+                )
+              }
+              mode="contained-tonal"
+              size={20}
+              onPress={handleForceSync}
+              disabled={isSyncing}
+            />
+          </Surface>
+        </Animated.View>
+
+        <Animated.View style={{ flex: 1, transform: [{ translateY: contentSlide }] }}>
+          <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+            <Text variant="labelSmall" style={[styles.sectionTitle, { color: theme.colors.onSurfaceVariant }]}>
+              ISHLASH ZONASINI TANLANG
+            </Text>
+            <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant, marginBottom: 16 }}>
+              Skanerlashni boshlash uchun kerakli darvozani yoki hududni tanlang
+            </Text>
+
+            {isLoading ? (
+              <ActivityIndicator size="large" style={{ marginTop: 40 }} />
+            ) : zones.length === 0 ? (
+              <View style={styles.emptyContainer}>
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                  Zonalari topilmadi. Sinxronizatsiya qiling.
+                </Text>
+              </View>
             ) : (
-              <RefreshCw size={16} color={Colors.primary} />
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <Text style={styles.sectionTitle}>ISHLASH ZONASINI TANLANG</Text>
-          <Text style={styles.sectionSubtitle}>Skanerlashni boshlash uchun kerakli darvozani yoki hududni tanlang</Text>
-
-          {isLoading ? (
-            <ActivityIndicator size="large" color={Colors.primary} style={{ marginTop: 40 }} />
-          ) : zones.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>Zonalari topilmadi. Sinxronizatsiya qiling.</Text>
-            </View>
-          ) : (
-            zones.map((zone) => {
-              const isSelected = activeZone?.id === zone.id;
-              return (
-                <TouchableOpacity
+              zones.map((zone) => (
+                <MD3ZoneCard
                   key={zone.id}
-                  style={[styles.zoneCard, isSelected && styles.zoneCardSelected]}
-                  activeOpacity={0.85}
-                  onPress={() => handleSelectZone(zone)}
+                  zone={zone}
+                  isSelected={activeZone?.id === zone.id}
+                  onSelect={handleSelectZone}
+                  getZoneIcon={getZoneIcon}
+                />
+              ))
+            )}
+
+            <View style={styles.statsSection}>
+              <View style={styles.statsHeader}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Sparkles size={16} color={theme.colors.primary} />
+                  <Text variant="titleSmall" style={{ fontWeight: '800' }}>
+                    Bugungi Statistika
+                  </Text>
+                </View>
+                <Text
+                  variant="labelLarge"
+                  style={{ color: theme.colors.primary, fontWeight: '800' }}
+                  onPress={() => navigation.navigate('History')}
                 >
-                  <LinearGradient
-                    colors={isSelected ? ['#2563EB', '#1D4ED8'] : ['#3B82F6', '#2563EB']}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.zoneCardGradient}
-                  >
-                    <View style={styles.zoneCardLeft}>
-                      <View style={styles.zoneIconBox}>
-                        {getZoneIcon(zone.zoneType, zone.code)}
-                      </View>
-                      <View>
-                        <Text style={styles.zoneCardTitle}>{zone.name || 'Noma\'lum zona'}</Text>
-                        <Text style={styles.zoneCardCode}>KOD: {zone.code || 'N/A'} • {(zone.zoneType || 'general').toUpperCase()}</Text>
-                      </View>
-                    </View>
-                    <View style={styles.zoneCardRight}>
-                      <ChevronRight size={24} color="#FFFFFF" />
-                    </View>
-                  </LinearGradient>
-                </TouchableOpacity>
-              );
-            })
-          )}
-
-          {/* Recent Stats Section matching Mockup */}
-          <View style={styles.statsSection}>
-            <View style={styles.statsHeader}>
-              <Text style={styles.statsTitle}>Recent Stats</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('History')}>
-                <Text style={styles.showAllText}>Show All</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.statsCardsRow}>
-              <View style={styles.statBox}>
-                <Text style={styles.statNumber}>{stats.gate}</Text>
-                <Text style={styles.statLabel}>Gate Entry</Text>
+                  Barchasi →
+                </Text>
               </View>
-              <View style={styles.statBox}>
-                <Text style={styles.statNumber}>{stats.areas}</Text>
-                <Text style={styles.statLabel}>Area Access</Text>
-              </View>
-              <View style={styles.statBox}>
-                <Text style={styles.statNumber}>{stats.monitoring}</Text>
-                <Text style={styles.statLabel}>Meal Monitor</Text>
+              <View style={styles.statsCardsRow}>
+                {[
+                  { value: stats.gate, label: 'Gate Entry' },
+                  { value: stats.areas, label: 'Area Access' },
+                  { value: stats.monitoring, label: 'Meal Monitor' },
+                ].map((stat) => (
+                  <Surface key={stat.label} style={styles.statBox} elevation={1}>
+                    <Text variant="headlineSmall" style={{ fontWeight: '900', color: theme.colors.primary }}>
+                      {stat.value}
+                    </Text>
+                    <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant, marginTop: 4, fontWeight: '700' }}>
+                      {stat.label}
+                    </Text>
+                  </Surface>
+                ))}
               </View>
             </View>
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </Animated.View>
 
-        {/* Bottom Navigation Bar */}
-        <View style={styles.bottomNav}>
-          <TouchableOpacity style={styles.navItem} onPress={() => {}}>
-            <Home size={24} color={Colors.primary} />
-            <Text style={[styles.navText, { color: Colors.primary, fontWeight: '700' }]}>Home</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('History')}>
-            <History size={24} color="#64748B" />
-            <Text style={styles.navText}>History</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.navItem} onPress={() => navigation.navigate('Settings')}>
-            <Settings size={24} color="#64748B" />
-            <Text style={styles.navText}>Settings</Text>
-          </TouchableOpacity>
-        </View>
+        <BottomNavigation.Bar
+          navigationState={{
+            index: navIndex,
+            routes: [
+              {
+                key: 'home',
+                title: 'Home',
+                focusedIcon: ({ color }) => <Home size={22} color={color} />,
+                unfocusedIcon: ({ color }) => <Home size={22} color={color} />,
+              },
+              {
+                key: 'history',
+                title: 'History',
+                focusedIcon: ({ color }) => <History size={22} color={color} />,
+                unfocusedIcon: ({ color }) => <History size={22} color={color} />,
+              },
+              {
+                key: 'settings',
+                title: 'Settings',
+                focusedIcon: ({ color }) => <Settings size={22} color={color} />,
+                unfocusedIcon: ({ color }) => <Settings size={22} color={color} />,
+              },
+            ],
+          }}
+          onTabPress={({ route, preventDefault }) => {
+            preventDefault();
+            if (route.key === 'home') handleNavChange(0);
+            if (route.key === 'history') handleNavChange(1);
+            if (route.key === 'settings') handleNavChange(2);
+          }}
+          style={{ backgroundColor: theme.colors.elevation.level2 }}
+        />
       </View>
     </SafeAreaView>
   );
@@ -248,82 +409,58 @@ export const ZoneSelectionScreen = () => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
   },
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 24,
-    paddingTop: 20,
+    paddingTop: 16,
     paddingBottom: 16,
-    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: Colors.outlineVariant,
   },
-  welcomeSubtitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#64748B',
-    letterSpacing: 0.5,
-  },
-  welcomeTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#0F172A',
-    marginTop: 2,
+  headerSubtitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   avatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#EFF6FF',
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: Colors.primaryContainer,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#DBEAFE',
   },
   syncWidget: {
+    marginHorizontal: 24,
+    marginTop: 16,
+  },
+  syncSurface: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 24,
-    marginTop: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 2,
+    borderColor: Colors.outlineVariant,
   },
   syncInfo: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    flex: 1,
+    paddingLeft: 6,
   },
-  syncText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
-  syncTime: {
-    fontSize: 12,
-    color: '#64748B',
-    fontWeight: '500',
-  },
-  syncBtn: {
-    padding: 6,
-    backgroundColor: '#EFF6FF',
-    borderRadius: 8,
+  statusDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   scrollView: {
     flex: 1,
@@ -334,94 +471,66 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   sectionTitle: {
-    fontSize: 13,
     fontWeight: '800',
-    color: '#475569',
-    letterSpacing: 0.8,
-  },
-  sectionSubtitle: {
-    fontSize: 13,
-    color: '#94A3B8',
-    fontWeight: '500',
-    marginTop: 4,
-    marginBottom: 16,
+    letterSpacing: 1,
   },
   zoneCard: {
+    marginBottom: 14,
     borderRadius: 20,
-    overflow: 'hidden',
-    marginBottom: 16,
-    shadowColor: '#2563EB',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 15,
-    elevation: 6,
   },
-  zoneCardSelected: {
-    transform: [{ scale: 1.02 }],
-    borderWidth: 2,
-    borderColor: '#93C5FD',
-  },
-  zoneCardGradient: {
+  zoneCardContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 22,
   },
   zoneCardLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
+    flex: 1,
   },
-  zoneIconBox: {
+  iconBox: {
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  zoneCardTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 0.3,
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  zoneCardCode: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.8)',
-    marginTop: 2,
+  activeChip: {
+    backgroundColor: Colors.primary,
+    height: 24,
   },
-  zoneCardRight: {
+  activeChipText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: Colors.onPrimary,
+    letterSpacing: 0.8,
+  },
+  chevronBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 10,
   },
   emptyContainer: {
     padding: 30,
     alignItems: 'center',
   },
-  emptyText: {
-    color: '#64748B',
-    fontSize: 14,
-  },
   statsSection: {
-    marginTop: 24,
+    marginTop: 20,
   },
   statsHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
-  },
-  statsTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  showAllText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: Colors.primary,
+    marginBottom: 14,
   },
   statsCardsRow: {
     flexDirection: 'row',
@@ -430,51 +539,11 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 16,
+    paddingVertical: 18,
     paddingHorizontal: 12,
     borderRadius: 16,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  statNumber: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#0F172A',
-  },
-  statLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#64748B',
-    marginTop: 4,
-  },
-  bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.03,
-    shadowRadius: 10,
-    elevation: 10,
-  },
-  navItem: {
-    alignItems: 'center',
-    gap: 4,
-  },
-  navText: {
-    fontSize: 11,
-    color: '#64748B',
-    fontWeight: '600',
+    borderColor: Colors.outlineVariant,
   },
 });
